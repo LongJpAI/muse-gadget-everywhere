@@ -706,6 +706,10 @@
     <string name="standby_no_card">Don\'t keep Muse\'s last card on the standby screen</string>
     <!-- A switch in Settings: cards play the notification sound unless a card asks for silence. -->
     <string name="card_sound_default">Card notification sound</string>
+    <string name="card_sound_silent">Silent hours for card sound</string>
+    <string name="card_sound_silent_start">Silent from (HH:MM)</string>
+    <string name="card_sound_silent_end">Silent until (HH:MM)</string>
+    <string name="invalid_time">Times must be HH:MM (00:00–23:59).</string>
 
     <!-- SelfTest, run from the report screen: the sentence it speaks, the test card, and the camera preview without access. -->
     <string name="selftest_sentence">This is a test of the speaker.</string>

@@ -536,6 +536,10 @@
     <string name="standby_open">待機畫面</string>
     <string name="standby_no_card">不要在待機畫面保留 Muse 的最後一張卡片</string>
     <string name="card_sound_default">卡片通知音效</string>
+    <string name="card_sound_silent">卡片音效靜音時段</string>
+    <string name="card_sound_silent_start">靜音開始（HH:MM）</string>
+    <string name="card_sound_silent_end">靜音結束（HH:MM）</string>
+    <string name="invalid_time">時間必須為 HH:MM（00:00–23:59）。</string>
 
     <!-- SelfTest -->
     <string name="selftest_sentence">這是喇叭測試。</string>

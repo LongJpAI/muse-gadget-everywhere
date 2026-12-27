@@ -83,7 +83,7 @@ class SettingsActivity : Activity() {
             group = panel
             return header
         }
-        fun field(key: String, label: Int, secret: Boolean = false) {
+        fun field(key: String, label: Int, secret: Boolean = false, fallback: String = "") {
             val labelView = Ui.bodyText(this, 14f).apply { text = getString(label); setPadding(0, 20, 0, 0) }
             group.addView(labelView)
             val type = if (key == "mqtt_port") InputType.TYPE_CLASS_NUMBER
@@ -91,7 +91,7 @@ class SettingsActivity : Activity() {
             val edit = Ui.field(this, getString(label), type = type).apply {
                 id = android.view.View.generateViewId()
                 labelView.labelFor = id
-                setText(config.optString(key))
+                setText(config.optString(key).ifEmpty { fallback })
                 setTextColor(getColor(R.color.ink))
                 setHintTextColor(getColor(R.color.ink_dim))
                 if (android.os.Build.VERSION.SDK_INT >= 26) importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
@@ -130,6 +130,9 @@ class SettingsActivity : Activity() {
         toggle("notify_muse", R.string.notify_muse)
         toggle(LastCard.OFF, R.string.standby_no_card)
         toggle(DeviceBridge.CARD_SOUND_DEFAULT, R.string.card_sound_default)
+        toggle(DeviceBridge.CARD_SOUND_SILENT, R.string.card_sound_silent)
+        field(DeviceBridge.CARD_SOUND_SILENT_START, R.string.card_sound_silent_start, fallback = "23:00")
+        field(DeviceBridge.CARD_SOUND_SILENT_END, R.string.card_sound_silent_end, fallback = "07:00")
         toggle("developer", R.string.developer_mode)
         section(R.string.settings_calls, R.string.settings_calls_help)
         toggle("call_full_duplex", R.string.call_full_duplex)
@@ -176,7 +179,13 @@ class SettingsActivity : Activity() {
                     val stored = AppSettings.read(this@SettingsActivity)
                     for (key in listOf(WakeWord.SWITCH, WakeWord.SENSITIVITY)) stored.opt(key)?.let { result.put(key, it) }
                     val port = result.optString("mqtt_port")
-                    if (port.isNotEmpty() && (port.toIntOrNull() ?: 0) !in 1..65535) {
+                    val time = Regex("([01]\\d|2[0-3]):[0-5]\\d")
+                    val silentTimes = listOf(DeviceBridge.CARD_SOUND_SILENT_START, DeviceBridge.CARD_SOUND_SILENT_END)
+                        .map { result.optString(it) }
+                    if (silentTimes.any { it.isNotEmpty() && !time.matches(it) } ||
+                        (result.optBoolean(DeviceBridge.CARD_SOUND_SILENT) && silentTimes.any { it.isEmpty() })) {
+                        Toast.makeText(this@SettingsActivity, R.string.invalid_time, Toast.LENGTH_LONG).show()
+                    } else if (port.isNotEmpty() && (port.toIntOrNull() ?: 0) !in 1..65535) {
                         Toast.makeText(this@SettingsActivity, R.string.invalid_port, Toast.LENGTH_LONG).show()
                     } else {
                         // Nothing to apply, then: the service goes on, and with it Hey Muse, whose switch above works without Save.

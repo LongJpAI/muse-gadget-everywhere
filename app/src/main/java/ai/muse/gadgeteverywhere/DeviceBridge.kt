@@ -55,6 +55,10 @@ class DeviceBridge(context: Context) {
     companion object {
         /** Settings key: cards sound by default, unless a card says otherwise. Off until the user turns it on. */
         const val CARD_SOUND_DEFAULT = "card_sound_default"
+        /** Settings keys: silent hours for the default card sound, as "HH:MM" local times. Explicit sound on a card still plays. */
+        const val CARD_SOUND_SILENT = "card_sound_silent_enabled"
+        const val CARD_SOUND_SILENT_START = "card_sound_silent_start"
+        const val CARD_SOUND_SILENT_END = "card_sound_silent_end"
         private const val RINGING = "An alarm or a call is ringing on this device. Try again when that is over."
         private val COMPONENT = Regex("([A-Za-z0-9_.]{1,256})/(\\.?[A-Za-z0-9_.$]{1,256})")
         // The bridge holds only application context and is cleared on service stop.
@@ -140,14 +144,34 @@ class DeviceBridge(context: Context) {
         if (cardSound(card)) playCardSound()
     }
 
-    /** Whether a card sounds: its own sound (true, or the word for what it plays) wins; without one, the setting decides. Anything else is refused. */
+    /** Whether a card sounds: its own sound (true, or the word for what it plays) wins, even in silent hours; without one, the setting decides, unless silent hours apply. Anything else is refused. */
     private fun cardSound(request: JSONObject): Boolean {
-        if (!request.has("sound") || request.isNull("sound")) return AppSettings.read(app).optBoolean(CARD_SOUND_DEFAULT, false)
+        if (!request.has("sound") || request.isNull("sound")) {
+            val settings = AppSettings.read(app)
+            return settings.optBoolean(CARD_SOUND_DEFAULT, false) && !inSilentHours(settings)
+        }
         return when (val sound = request.get("sound")) {
             is Boolean -> sound
             "notification" -> true
             else -> throw IllegalArgumentException("sound must be true or \"notification\"")
         }
+    }
+
+    /** Minutes since midnight for an "HH:MM" setting, or null when it is not one. */
+    private fun minutesOf(value: String): Int? {
+        val match = Regex("(\\d{1,2}):(\\d{2})").matchEntire(value.trim()) ?: return null
+        val (hour, minute) = match.destructured
+        return if (hour.toInt() in 0..23 && minute.toInt() in 0..59) hour.toInt() * 60 + minute.toInt() else null
+    }
+
+    /** Silent hours wrap midnight when the start is after the end; equal times mean no silent period. */
+    private fun inSilentHours(settings: JSONObject): Boolean {
+        if (!settings.optBoolean(CARD_SOUND_SILENT, false)) return false
+        val start = minutesOf(settings.optString(CARD_SOUND_SILENT_START, "23:00")) ?: return false
+        val end = minutesOf(settings.optString(CARD_SOUND_SILENT_END, "07:00")) ?: return false
+        if (start == end) return false
+        val now = java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE) }
+        return if (start < end) now in start until end else now >= start || now < end
     }
 
     /** The device's own notification sound, once, as the card appears. Never over a ringing alarm or call, or a call itself. Main thread. */

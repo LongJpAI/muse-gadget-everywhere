@@ -536,6 +536,10 @@
     <string name="standby_open">待機画面</string>
     <string name="standby_no_card">Muse の最後のカードを待機画面に残さない</string>
     <string name="card_sound_default">カードの通知音</string>
+    <string name="card_sound_silent">カード通知音のサイレント時間</string>
+    <string name="card_sound_silent_start">サイレント開始（HH:MM）</string>
+    <string name="card_sound_silent_end">サイレント終了（HH:MM）</string>
+    <string name="invalid_time">時刻は HH:MM（00:00～23:59）で入力してください。</string>
 
     <!-- SelfTest -->
     <string name="selftest_sentence">これはスピーカーのテストです。</string>
