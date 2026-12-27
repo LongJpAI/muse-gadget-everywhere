@@ -78,13 +78,12 @@ object ChatModel {
      */
     fun loadHistory() {
         if (busy) return
-        // History has no session parameter upstream, so it is the main chat's only. A side-chat
-        // destination starts empty and fills from sends and the live subscription.
-        if (ChatDestinations.currentId(app) != null) { historyNote = null; refresh(); return }
+        val sessionId = ChatDestinations.currentId(app)
         val id = ++historyRequests
         val asked = seqCounter
-        ChatClient.history(app) { result ->
-            if (id < historyApplied) return@history
+        ChatClient.history(app, sessionId) { result ->
+            // A destination switch meanwhile makes this another chat's history; never mix them.
+            if (id < historyApplied || ChatDestinations.currentId(app) != sessionId) return@history
             historyApplied = id
             val rows = result.optJSONArray("messages")
             if (result.optBoolean("ok") && rows != null) {
@@ -98,7 +97,9 @@ object ChatModel {
                 if (lastFinal !in kept) lastFinal = null
                 fromHistory.clear(); fromHistory.addAll(merged.filter { it.historic }); consumed.clear(); historyAt = android.os.SystemClock.elapsedRealtime()
                 historyNote = null
-            } else historyNote = app.getString(R.string.chat_history_unavailable)
+            // A side chat whose history the Muse won't give stays empty, with no note and
+            // no fallback to the main chat's history.
+            } else historyNote = if (sessionId == null) app.getString(R.string.chat_history_unavailable) else null
             refresh()
         }
     }

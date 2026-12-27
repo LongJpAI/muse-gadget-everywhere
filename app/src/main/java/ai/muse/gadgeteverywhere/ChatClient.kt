@@ -14,6 +14,8 @@ interface ChatSender {
     fun sendVoice(wav: ByteArray, waitS: Int): JSONObject
     fun upload(name: String, bytes: ByteArray, mime: String): JSONObject
     fun history(limit: Int): JSONObject
+    /** As [history], for a side chat's session; the default keeps test stand-ins main-only. */
+    fun history(limit: Int, sessionId: String?): JSONObject = history(limit)
 }
 
 /** What the live subscription reports. Called on the subscription's own thread; never log what it carries. */
@@ -64,8 +66,9 @@ object ChatClient {
         override fun upload(name: String, bytes: ByteArray, mime: String): JSONObject = try {
             JSONObject(chat().callAttr("upload_json", name, bytes, mime).toString())
         } catch (e: Exception) { failure(e) }
-        override fun history(limit: Int): JSONObject = try {
-            JSONObject(chat().callAttr("history_json", limit).toString())
+        override fun history(limit: Int): JSONObject = history(limit, null)
+        override fun history(limit: Int, sessionId: String?): JSONObject = try {
+            JSONObject(chat().callAttr("history_json", limit, sessionId).toString())
         } catch (e: Exception) { failure(e).put("status", 0).put("messages", JSONArray()) }
     }
 
@@ -121,6 +124,9 @@ object ChatClient {
     fun sendVoice(context: Context, wav: ByteArray, done: (JSONObject) -> Unit) =
         background(context, done) { it.sendVoice(wav, 120) }
     fun history(context: Context, done: (JSONObject) -> Unit) = background(context, done) { it.history(20) }
+    /** As [history], for a chosen destination: a side chat's session id, or null for the main chat. */
+    fun history(context: Context, sessionId: String?, done: (JSONObject) -> Unit) =
+        background(context, done) { it.history(20, sessionId) }
     fun upload(context: Context, name: String, bytes: ByteArray, mime: String, done: (JSONObject) -> Unit) =
         background(context, done) { it.upload(name, bytes, mime) }
 }

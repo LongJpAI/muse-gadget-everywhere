@@ -200,15 +200,17 @@ MOVED = frozenset({404, 410})
 GADGET_HISTORY_PAGE = 50
 
 
-def history(limit: int = 20) -> dict:
+def history(limit: int = 20, session_id: str | None = None) -> dict:
     limit = max(1, min(int(limit), 200))
+    # As with send, a session_id asks for that chat's history; without one it is the main chat's.
+    extra = "&" + urlencode({"session_id": session_id}) if session_id else ""
 
     async def call(session):
-        reply = await session.request("GET", f"/chat/history?limit={limit}",
+        reply = await session.request("GET", f"/chat/history?limit={limit}{extra}",
                                       headers=session._http_headers())
         if reply.get("status") not in MOVED:
             return reply
-        newer = await session.request("GET", f"/api/gadget/chat/history?limit={min(limit, GADGET_HISTORY_PAGE)}",
+        newer = await session.request("GET", f"/api/gadget/chat/history?limit={min(limit, GADGET_HISTORY_PAGE)}{extra}",
                                       headers=session._http_headers(), service="gadget")
         return newer if newer.get("ok") else reply
 
@@ -305,8 +307,8 @@ def image_payload_json(data: bytes, mime: str, filename: str) -> str:
     return json.dumps(image_payload(bytes(data), mime, filename))
 
 
-def history_json(limit: int = 20) -> str:
-    return json.dumps(history(int(limit)))
+def history_json(limit: int = 20, session_id: str | None = None) -> str:
+    return json.dumps(history(int(limit), session_id or None))
 
 
 def upload_json(name: str, data: bytes, mime: str, overwrite: bool = False) -> str:
