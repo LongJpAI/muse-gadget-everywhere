@@ -78,6 +78,9 @@ object ChatModel {
      */
     fun loadHistory() {
         if (busy) return
+        // History has no session parameter upstream, so it is the main chat's only. A side-chat
+        // destination starts empty and fills from sends and the live subscription.
+        if (ChatDestinations.currentId(app) != null) { historyNote = null; refresh(); return }
         val id = ++historyRequests
         val asked = seqCounter
         ChatClient.history(app) { result ->
@@ -108,7 +111,7 @@ object ChatModel {
         lines.add(waiting)
         draft = ""; image = null; imageNote = null; preparing = false; photoGen++
         sendStarted(waiting)
-        ChatClient.send(app, message, photo, if (photo != null) "image/jpeg" else null) { result -> answered(waiting, mine, result) }
+        ChatClient.send(app, message, photo, if (photo != null) "image/jpeg" else null, ChatDestinations.currentId(app)) { result -> answered(waiting, mine, result) }
     }
 
     /** A recorded voice note: one line in the conversation, then Muse's reply as for a text message. */
@@ -248,6 +251,13 @@ object ChatModel {
         refresh()
     }
 
+    /** The destination changed under the page: the old chat's lines must not mix into the new one. */
+    fun destinationChanged() {
+        stopLive(); bound.clear(); held.clear(); heldSince.clear(); waitingLine = null; lastFinal = null
+        lines.clear(); historyNote = null; fromHistory.clear(); consumed.clear(); historyApplied = ++historyRequests
+        refresh(); loadHistory(); startLive()
+    }
+
     fun prepare(uri: Uri) {
         val mine = ++photoGen
         preparing = true; image = null
@@ -279,6 +289,7 @@ class ChatPage(private val activity: Activity) {
     private var field: EditText? = null
     private var imageLabel: TextView? = null
     private var sendButton: Button? = null
+    private var destinationButton: Button? = null
     private var actionHost: LinearLayout? = null
     private var fixedButtons: List<Button> = emptyList()
     private var audio: android.media.AudioManager? = null
@@ -337,7 +348,7 @@ class ChatPage(private val activity: Activity) {
         audio?.unregisterAudioDeviceCallback(deviceCallback); audio = null
         CallSession.unobserve(callObserver)
         actionHost = null
-        container = null; field = null; imageLabel = null; sendButton = null; recordButton = null; dictateButton = null; timeLabel = null
+        container = null; field = null; imageLabel = null; sendButton = null; destinationButton = null; recordButton = null; dictateButton = null; timeLabel = null
         if (model.page === this) { model.page = null; model.stopLive() }
     }
 
@@ -346,6 +357,11 @@ class ChatPage(private val activity: Activity) {
         content.addView(Ui.bodyText(activity, 15f).apply {
             text = activity.getString(R.string.chat_help); setTextColor(activity.getColor(R.color.ink_dim)); setPadding(0, activity.dp(6), 0, activity.dp(12))
         })
+        val destination = Ui.secondaryButton(activity, destinationLabel()).apply {
+            tag = "chat_destination"; setOnClickListener { pickDestination() }
+        }
+        destinationButton = destination
+        content.addView(destination)
         val list = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             isFocusable = true
@@ -517,6 +533,26 @@ class ChatPage(private val activity: Activity) {
 
     /** The photo was picked, finished, failed or removed: its label, the Remove button and Send follow. */
     internal fun photoChanged() { if (actionHost != null) renderActions(); render() }
+
+    private fun destinationLabel(): String {
+        val current = ChatDestinations.current(activity)
+        return activity.getString(R.string.chat_destination, current?.name ?: activity.getString(R.string.chat_destination_main))
+    }
+
+    /** Main plus every registered side chat; choosing one also moves voice calls there. */
+    private fun pickDestination() {
+        if (model.busy) return
+        val destinations = ChatDestinations.list(activity)
+        val names = (listOf(activity.getString(R.string.chat_destination_main)) + destinations.map { it.name }).toTypedArray()
+        android.app.AlertDialog.Builder(activity).setTitle(R.string.chat_destination_title).setItems(names) { _, which ->
+            val chosen = if (which == 0) null else destinations[which - 1].sessionId
+            if (chosen != ChatDestinations.currentId(activity)) {
+                ChatDestinations.select(activity, chosen)
+                destinationButton?.text = destinationLabel()
+                model.destinationChanged()
+            }
+        }.show()
+    }
 
     private fun submit() {
         if (model.busy || model.preparing || recorder != null) return

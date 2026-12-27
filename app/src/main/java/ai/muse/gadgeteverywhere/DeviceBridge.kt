@@ -210,6 +210,9 @@ class DeviceBridge(context: Context) {
             LastCard.keep(request)
             JSONObject().put("state", if (waits) "waiting" else "requested").put("job_id", request.getString("job_id"))
         }
+        "chat.destination.add" -> ChatDestinations.add(app, params.getString("name"), params.getString("session_id"))
+        "chat.destination.list" -> ChatDestinations.described(app)
+        "chat.destination.select" -> ChatDestinations.select(app, if (params.isNull("session_id")) null else params.optString("session_id"))
         "screen.clear" -> { LastCard.clear(); hold(null); museScreen.get()?.closeMuseScreen(); screen = JSONObject().put("state", "hidden"); screen }
         "screen.status" -> JSONObject(screen.toString())
         "media.play" -> {

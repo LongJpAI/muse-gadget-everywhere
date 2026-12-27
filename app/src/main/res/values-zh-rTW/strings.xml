@@ -212,7 +212,10 @@
     <string name="nav_chat">聊天</string>
 
     <!-- ChatPage -->
-    <string name="chat_help">和 Muse 聊天。訊息會傳到你的主要對話。</string>
+    <string name="chat_help">和 Muse 聊天。訊息會傳到下方目的地。</string>
+    <string name="chat_destination">目的地：%1$s</string>
+    <string name="chat_destination_main">主要對話</string>
+    <string name="chat_destination_title">聊天目的地</string>
     <string name="chat_messages">聊天訊息</string>
     <string name="chat_hint">給 Muse 的訊息</string>
     <string name="chat_send">傳送</string>
@@ -528,6 +531,7 @@
     <!-- The standby screen -->
     <string name="standby_name">Muse 待機畫面</string>
     <string name="standby_next">下一個鬧鐘：%1$s</string>
+    <string name="standby_destination">聊天：%1$s</string>
     <string name="standby_call">正在與 Muse 通話：麥克風已開啟</string>
     <string name="standby_open">待機畫面</string>
     <string name="standby_no_card">不要在待機畫面保留 Muse 的最後一張卡片</string>

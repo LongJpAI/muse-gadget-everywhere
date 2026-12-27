@@ -27,6 +27,14 @@ SPECS = {
                         optional={"title": TEXT, "text": TEXT, "image": URL,
                                   "buttons": field("array", "Up to 6 objects: id, label."),
                                   "ttl_s": field("integer", "Hide after 1..86400 seconds; omit to keep open.")}),
+    "chat.destination.add": spec("Register a side chat as a chat/call destination on this device, or rename it. "
+                                 "Returns the destinations and the current one.",
+                                 {"name": field("string", "Shown on the device, 1..64 characters."),
+                                  "session_id": field("string", "The side chat's session id, 1..128 characters.")}),
+    "chat.destination.list": spec("List the registered chat destinations and the current one (null current is the main chat)."),
+    "chat.destination.select": spec("Choose where this device's chat page and voice calls go. Omit session_id, or pass "
+                                    "an empty string, for the main chat. A side chat must be added first.",
+                                    optional={"session_id": field("string", "A registered destination's session id, or empty for main.")}),
     "screen.clear": spec("Close the current content screen."),
     "screen.status": spec("Read what the content screen actually rendered."),
     "media.play": spec("Play audio/video on this Android device without needing a Cast receiver. Returns a job and observed player state.",

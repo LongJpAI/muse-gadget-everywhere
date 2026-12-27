@@ -71,6 +71,8 @@ class StandbyView(context: Context) : FrameLayout(context) {
     private val connection = line("standby_connection", 14f, R.color.ink_dim, 1)
     /** This hides the notification, and a screen saver also the sign that a TV shows while Hey Muse listens, so an open microphone is told here. */
     private val microphone = line("standby_microphone", 16f, R.color.accent, 1)
+    /** Where chat and calls go, when it is not the main chat: a wrong destination must be visible. */
+    private val destination = line("standby_destination", 16f, R.color.accent, 1)
     private val picture = ImageView(context).apply {
         tag = "standby_picture"; adjustViewBounds = true; visibility = View.GONE
         layoutParams = LinearLayout.LayoutParams(context.dp(120), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -93,7 +95,7 @@ class StandbyView(context: Context) : FrameLayout(context) {
         // The picture (Muse's avatar) sits to the right of the clock.
         val clockRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         clockRow.addView(clock); clockRow.addView(picture)
-        for (view in listOf(clockRow, date, alarm, microphone, title, body, connection)) column.addView(view)
+        for (view in listOf(clockRow, date, alarm, microphone, destination, title, body, connection)) column.addView(view)
         title.setPadding(0, context.dp(20), 0, 0)
         addView(column, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
@@ -138,6 +140,7 @@ class StandbyView(context: Context) : FrameLayout(context) {
             WakeWord.sign() == WakeWord.Sign.LISTENING -> context.getString(R.string.wake_listening)
             else -> null
         })
+        set(destination, if (locked) null else ChatDestinations.current(context)?.let { context.getString(R.string.standby_destination, it.name) })
         val card = if (locked) null else LastCard.current(context)
         set(title, card?.title); set(body, card?.text)
         showPicture(card)

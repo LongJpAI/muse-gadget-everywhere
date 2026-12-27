@@ -194,7 +194,8 @@ object CallSession {
             return false
         }
         val fullDuplex = try { AppSettings.read(app).optBoolean("call_full_duplex", false) } catch (_: Exception) { false }
-        val options = JSONObject().put("full_duplex", fullDuplex).toString()
+        val options = JSONObject().put("full_duplex", fullDuplex)
+            .put("thread_id", ChatDestinations.currentId(app) ?: JSONObject.NULL).toString()
         val token = claim(app, MANUAL, null, video) ?: return false
         WakeWord.pause(WakeWord.CALL)   // a wake that is heard from now on loses
         liveChanged(app)

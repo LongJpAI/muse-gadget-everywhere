@@ -212,7 +212,10 @@
     <string name="nav_chat">チャット</string>
 
     <!-- ChatPage -->
-    <string name="chat_help">Muse とチャットできます。メッセージはメインのチャットに送信されます。</string>
+    <string name="chat_help">Muse とチャットできます。メッセージは下の宛先に送信されます。</string>
+    <string name="chat_destination">宛先：%1$s</string>
+    <string name="chat_destination_main">メインチャット</string>
+    <string name="chat_destination_title">チャットの宛先</string>
     <string name="chat_messages">チャットのメッセージ</string>
     <string name="chat_hint">Muse へのメッセージ</string>
     <string name="chat_send">送信</string>
@@ -528,6 +531,7 @@
     <!-- The standby screen -->
     <string name="standby_name">Muse 待機画面</string>
     <string name="standby_next">次のアラーム：%1$s</string>
+    <string name="standby_destination">チャット：%1$s</string>
     <string name="standby_call">Muse と通話中：マイクはオンです</string>
     <string name="standby_open">待機画面</string>
     <string name="standby_no_card">Muse の最後のカードを待機画面に残さない</string>

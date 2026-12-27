@@ -30,7 +30,7 @@ WAKE_SPEECH_TIMEOUT_S = 5.0   # upstream cli.WAKE_SPEECH_TIMEOUT: a wake that he
 SENSITIVITIES = frozenset({"low", "default", "high"})
 CONNECTED_CHECK_S = 2         # per wake; capture keeps queueing inside upstream's 5 s slack
 FAILURE_PAUSE_S = 1.0         # after call_failed, so a failure that repeats at once is not a busy loop
-DEFAULT_OPTIONS = {"sensitivity": "default", "full_duplex": False}
+DEFAULT_OPTIONS = {"sensitivity": "default", "full_duplex": False, "thread_id": None}
 NO_CALL_AUDIO = "Couldn't start call audio"
 LISTEN_POLL_S = 0.02          # while only the words are waited for, which is all day; CallAudio keeps 320 ms
 
@@ -141,6 +141,8 @@ def _options(options_json: str) -> dict:
         raise ValueError("sensitivity must be low, default or high")
     if not isinstance(options["full_duplex"], bool):
         raise ValueError("full_duplex must be true or false")
+    if options["thread_id"] is not None and not (isinstance(options["thread_id"], str) and 1 <= len(options["thread_id"]) <= 128):
+        raise ValueError("thread_id must be a session id or null")
     return options
 
 
@@ -324,7 +326,7 @@ async def _call(source, wake_input, listener, options, state, stop_event) -> str
         began = True   # endCall follows every started beginCall, which is waited for even when cancelled
         if not await voice._in_thread(source._bridge.beginCall, uninterruptible=True):
             raise _NoCallAudio
-        call_options = {**voice.DEFAULT_OPTIONS, "full_duplex": options["full_duplex"]}
+        call_options = {**voice.DEFAULT_OPTIONS, "full_duplex": options["full_duplex"], "thread_id": options.get("thread_id")}
         return await voice._invoke(
             source, True, listener, call_options, source=wake_input,
             call_extra={"speech_timeout": WAKE_SPEECH_TIMEOUT_S, "speech_after_bytes": wake_input.preroll_bytes},

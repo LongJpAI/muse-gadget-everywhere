@@ -41,7 +41,7 @@ APP_ID = "hatch-web"          # upstream voice-call's default connection identit
 DEVICE_NAME = "Muse voice"    # as upstream voice-call describes its connection
 CONNECTED_CHECK_S = 5
 MAX_TIMEOUT_S = 900
-DEFAULT_OPTIONS = {"full_duplex": False, "idle_timeout": 45, "overall_timeout": 300}   # upstream CLI defaults
+DEFAULT_OPTIONS = {"full_duplex": False, "idle_timeout": 45, "overall_timeout": 300, "thread_id": None}   # upstream CLI defaults; thread_id is the chat destination
 
 NOT_CONNECTED = "Not connected to Muse"
 IN_PROGRESS = "A call is already in progress"
@@ -116,10 +116,10 @@ def _refused_status(exc: BaseException, video: bool) -> int | None:
     return status if status in REFUSED_STATUSES else None
 
 
-def call_arguments(call_type, node_id: str, **rest) -> dict:
+def call_arguments(call_type, node_id: str, thread_id=None, **rest) -> dict:
     """The arguments for ``call_type``. A newer SDK takes the device and the chat from the connection and refuses to be
     told them, so those two go only where they are still taken; anything else that is refused has to fail."""
-    arguments = {"device_id": node_id, "thread_id": None, **rest}
+    arguments = {"device_id": node_id, "thread_id": thread_id, **rest}
     parameters = inspect.signature(call_type).parameters
     if any(p.kind is p.VAR_KEYWORD for p in parameters.values()):
         return arguments
@@ -334,6 +334,8 @@ def _options(options_json: str) -> dict:
     options = {**DEFAULT_OPTIONS, **options}
     if not isinstance(options["full_duplex"], bool):
         raise ValueError("full_duplex must be true or false")
+    if options["thread_id"] is not None and not (isinstance(options["thread_id"], str) and 1 <= len(options["thread_id"]) <= 128):
+        raise ValueError("thread_id must be a session id or null")
     for name in ("idle_timeout", "overall_timeout"):
         value = options[name]
         if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -497,13 +499,14 @@ async def _invoke(audio, realtime: bool, listener, options: dict, *, source=None
         await session.wait_transport_ready(TRANSPORT_READY_TIMEOUT_S)
         if video is None:
             call = VoiceCall(session, **call_arguments(
-                VoiceCall, node_id, half_duplex=not options["full_duplex"], mic_threshold=0,
+                VoiceCall, node_id, thread_id=options.get("thread_id"), half_duplex=not options["full_duplex"], mic_threshold=0,
                 idle_timeout=options["idle_timeout"], overall_timeout=options["overall_timeout"],
                 on_event=lambda event: _forward(listener, event), **(call_extra or {})))
         else:
-            call = _load_video_call()(session, device_id=node_id, video_output=video,
-                             half_duplex=not options["full_duplex"],
-                             idle_timeout=options["idle_timeout"], overall_timeout=options["overall_timeout"])
+            call = _load_video_call()(session, **call_arguments(
+                _load_video_call(), node_id, thread_id=options.get("thread_id"), video_output=video,
+                half_duplex=not options["full_duplex"],
+                idle_timeout=options["idle_timeout"], overall_timeout=options["overall_timeout"]))
         if on_call is not None:
             on_call(call)
         _stop_if_hung_up()   # before Muse hears of the call

@@ -171,11 +171,13 @@ class LiveReplies:
 class Subscription:
     """One subscription on its own thread; the listener's methods are called from that thread."""
 
-    def __init__(self, listener):
+    def __init__(self, listener, session_id=None):
+        # A side-chat destination: events naming another session are dropped. Events naming
+        # none still pass, as they may be this chat's own reply stream.
         self._listener = listener
         self._lock = threading.Lock()
-        self._users = LiveUsers()
-        self._replies = LiveReplies()
+        self._users = LiveUsers(session_id)
+        self._replies = LiveReplies(session_id)
         self._closed = threading.Event()
         self._ended = False
         self._sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -282,7 +284,7 @@ class Subscription:
             self._call("onReply", reply.message_id, reply.text, reply.done)
 
 
-def subscribe(listener) -> Subscription:
-    subscription = Subscription(listener)
+def subscribe(listener, session_id=None) -> Subscription:
+    subscription = Subscription(listener, session_id or None)
     subscription.thread.start()
     return subscription

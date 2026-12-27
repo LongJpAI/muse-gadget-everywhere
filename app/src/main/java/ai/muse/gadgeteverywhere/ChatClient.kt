@@ -76,7 +76,8 @@ object ChatClient {
             if (state != "connected") return null
             return try {
                 Startup.ensurePython(GadgetApplication.app)
-                val sub = Python.getInstance().getModule("androidtv.live_chat").callAttr("subscribe", listener)
+                val sub = Python.getInstance().getModule("androidtv.live_chat")
+                    .callAttr("subscribe", listener, ChatDestinations.currentId(GadgetApplication.app))
                 object : ChatSubscription {
                     override fun sending() { try { sub.callAttr("sending") } catch (_: Exception) { } }
                     override fun sent(responseJson: String?) { try { sub.callAttr("sent", responseJson) } catch (_: Exception) { } }
@@ -114,6 +115,9 @@ object ChatClient {
 
     fun send(context: Context, text: String, image: ByteArray?, mime: String?, done: (JSONObject) -> Unit) =
         background(context, done) { it.send(text, image, mime, null, 120) }
+    /** As [send], to a chosen destination: a side chat's session id, or null for the main chat. */
+    fun send(context: Context, text: String, image: ByteArray?, mime: String?, sessionId: String?, done: (JSONObject) -> Unit) =
+        background(context, done) { it.send(text, image, mime, sessionId, 120) }
     fun sendVoice(context: Context, wav: ByteArray, done: (JSONObject) -> Unit) =
         background(context, done) { it.sendVoice(wav, 120) }
     fun history(context: Context, done: (JSONObject) -> Unit) = background(context, done) { it.history(20) }

@@ -304,7 +304,10 @@
     <!-- short: button label -->
     <string name="nav_chat">Chat</string>
     <!-- ChatPage: the Chat tab, messages to and from Muse. -->
-    <string name="chat_help">Talk to Muse. Messages go to your main chat.</string>
+    <string name="chat_help">Talk to Muse. Messages go to the destination below.</string>
+    <string name="chat_destination">Destination: %1$s</string>
+    <string name="chat_destination_main">Main chat</string>
+    <string name="chat_destination_title">Chat destination</string>
     <string name="chat_messages">Chat messages</string>
     <string name="chat_hint">Message for Muse</string>
     <!-- Also in the share window. short: button label -->
@@ -695,6 +698,7 @@
     <string name="standby_name">Muse standby</string>
     <!-- %1$s: the time and, if it has one, the name of the alarm. -->
     <string name="standby_next">Next alarm: %1$s</string>
+    <string name="standby_destination">Chat: %1$s</string>
     <string name="standby_call">On a call with Muse: the microphone is on</string>
     <!-- On Home. short: button label -->
     <string name="standby_open">Standby screen</string>

@@ -483,7 +483,9 @@ object WakeWord {
 
     private fun options(): String {
         val fullDuplex = try { AppSettings.read(app).optBoolean("call_full_duplex", false) } catch (_: Exception) { false }
-        return JSONObject().put("sensitivity", sensitivity(app)).put("full_duplex", fullDuplex).toString()
+        // The destination is read when listening starts, so a switch applies from the next listening run.
+        return JSONObject().put("sensitivity", sensitivity(app)).put("full_duplex", fullDuplex)
+            .put("thread_id", ChatDestinations.currentId(app) ?: JSONObject.NULL).toString()
     }
 
     private fun failure(name: String) = JSONObject().put("ok", false).put("error", name)
