@@ -73,8 +73,9 @@ class StandbyView(context: Context) : FrameLayout(context) {
     private val microphone = line("standby_microphone", 16f, R.color.accent, 1)
     private val picture = ImageView(context).apply {
         tag = "standby_picture"; adjustViewBounds = true; visibility = View.GONE
-        layoutParams = LinearLayout.LayoutParams(context.dp(160), LinearLayout.LayoutParams.WRAP_CONTENT)
-        setPadding(0, context.dp(20), 0, 0)
+        layoutParams = LinearLayout.LayoutParams(context.dp(120), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL; marginStart = context.dp(16)
+        }
     }
     private val title = line("standby_title", 20f, R.color.ink, 1)
     private val body = line("standby_text", 18f, R.color.ink, 4)
@@ -89,8 +90,11 @@ class StandbyView(context: Context) : FrameLayout(context) {
             format12Hour = pattern; format24Hour = pattern
             textSize = 20f; setTextColor(context.getColor(R.color.ink_dim))
         }
-        for (view in listOf(clock, date, alarm, microphone, picture, title, body, connection)) column.addView(view)
-        title.setPadding(0, context.dp(12), 0, 0)
+        // The picture (Muse's avatar) sits to the right of the clock.
+        val clockRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        clockRow.addView(clock); clockRow.addView(picture)
+        for (view in listOf(clockRow, date, alarm, microphone, title, body, connection)) column.addView(view)
+        title.setPadding(0, context.dp(20), 0, 0)
         addView(column, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
 
