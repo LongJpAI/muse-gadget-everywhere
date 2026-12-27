@@ -104,7 +104,7 @@ class StandbyView(context: Context) : FrameLayout(context) {
         if (clock.textSize != side) clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, side)
         for (lines in 4 downTo 1) {
             if (body.maxLines != lines) body.maxLines = lines
-            column.measure(MeasureSpec.makeMeasureSpec(w * 3 / 4, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            column.measure(MeasureSpec.makeMeasureSpec(w * 3 / 4, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
             if (column.measuredHeight <= h - 2 * context.dp(EDGE_DP)) break
         }
         setMeasuredDimension(w, h)
