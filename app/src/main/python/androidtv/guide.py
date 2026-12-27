@@ -42,6 +42,9 @@ anything that depends on them.
 - `automation.put` with `time` shows a card or speaks at a set time.
 - The standby screen keeps your latest card for up to 12 hours. Give a card a
   `ttl_s` if it is soon out of date; `screen.clear` removes it there too.
+- `standby.avatar.set` with an HTTPS `image` URL keeps your picture right of
+  the standby clock, stored on the device across restarts, in preference to a
+  card's picture. `standby.avatar.clear` removes it.
 
 ## People come first
 

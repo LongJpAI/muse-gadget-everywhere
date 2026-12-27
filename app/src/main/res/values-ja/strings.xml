@@ -536,6 +536,9 @@
     <string name="standby_call">Muse と通話中：マイクはオンです</string>
     <string name="standby_open">待機画面</string>
     <string name="standby_no_card">Muse の最後のカードを待機画面に残さない</string>
+    <string name="standby_avatar_set">待機画面のアバター：設定済み</string>
+    <string name="standby_avatar_none">待機画面のアバター：なし</string>
+    <string name="standby_avatar_clear">待機画面のアバターを削除</string>
     <string name="card_sound_default">カードの通知音</string>
     <string name="card_sound_silent">カード通知音のサイレント時間</string>
     <string name="card_sound_silent_start">サイレント開始（HH:MM）</string>

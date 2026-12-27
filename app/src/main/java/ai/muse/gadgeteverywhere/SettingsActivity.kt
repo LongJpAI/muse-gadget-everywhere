@@ -129,6 +129,16 @@ class SettingsActivity : Activity() {
         section(R.string.settings_privacy, R.string.settings_privacy_help)
         toggle("notify_muse", R.string.notify_muse)
         toggle(LastCard.OFF, R.string.standby_no_card)
+        // The standby avatar is kept on the device, not in this form: clearing it applies at once.
+        val avatarLine = Ui.bodyText(this, 15f).apply { tag = "standby_avatar_status"; setPadding(0, 18, 0, 0) }
+        val avatarClear = Ui.secondaryButton(this, getString(R.string.standby_avatar_clear)).apply { tag = "standby_avatar_clear" }
+        fun showAvatar() {
+            val present = StandbyAvatar.present(this@SettingsActivity)
+            avatarLine.text = getString(if (present) R.string.standby_avatar_set else R.string.standby_avatar_none)
+            avatarClear.visibility = if (present) View.VISIBLE else View.GONE
+        }
+        avatarClear.setOnClickListener { StandbyAvatar.clear(this@SettingsActivity); showAvatar() }
+        group.addView(avatarLine); group.addView(avatarClear); showAvatar()
         toggle(DeviceBridge.CARD_SOUND_DEFAULT, R.string.card_sound_default)
         toggle(DeviceBridge.CARD_SOUND_SILENT, R.string.card_sound_silent)
         field(DeviceBridge.CARD_SOUND_SILENT_START, R.string.card_sound_silent_start, fallback = "23:00")

@@ -1,8 +1,6 @@
 package ai.muse.gadgeteverywhere
 
 import android.app.Activity
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
 import android.view.View
@@ -10,9 +8,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
@@ -38,7 +33,7 @@ class CardPanel(
     private val imageSource = request.optString("image")
     private var worker: java.util.concurrent.ExecutorService? = null
     private var download: Future<*>? = null
-    private var imageBitmap: Bitmap? = null
+    private var imageDrawable: android.graphics.drawable.Drawable? = null
     private var picture: ImageView? = null
     private val timeLimit = Runnable { onClose() }
     private var released = false
@@ -98,21 +93,22 @@ class CardPanel(
             bridge.screen = JSONObject().put("state", "hidden").put("job_id", job)
             bridge.cardGone(job)
         }
+        Images.stop(imageDrawable)
         // The view can still be drawn until its window is detached; let GC
-        // release the current bitmap rather than recycling under the renderer.
-        imageBitmap = null
+        // release the current picture rather than recycling under the renderer.
+        imageDrawable = null
     }
 
     private fun loadPicture(view: ImageView) {
         val executor = Executors.newSingleThreadExecutor().also { worker = it }
         download = executor.submit {
             try {
-                val bitmap = loadImage(imageSource)
+                val drawable = Images.decode(activity, Images.fetch(activity, imageSource, 8 * 1024 * 1024), 2048)
                 handler.post {
-                    if (released) bitmap.recycle()
-                    else {
-                        view.setImageBitmap(bitmap)
-                        imageBitmap = bitmap
+                    if (!released) {
+                        view.setImageDrawable(drawable)
+                        imageDrawable = drawable
+                        Images.start(drawable)   // an animated GIF or WebP, where Android can
                         bridge?.screen?.put("image_state", "rendered")
                     }
                 }
@@ -125,52 +121,5 @@ class CardPanel(
                 }
             }
         }
-    }
-
-    private fun loadImage(source: String): Bitmap {
-        val uri = DeviceBridge.resourceUri(activity, source)
-        val data = if (uri.scheme == "file") java.io.File(requireNotNull(uri.path)).inputStream().use { boundedRead(it) }
-        else {
-            var url = URL(source)
-            var bytes: ByteArray? = null
-            repeat(5) {
-                if (bytes == null) {
-                    val connection = url.openConnection() as HttpURLConnection
-                    connection.connectTimeout = 8000
-                    connection.readTimeout = 8000
-                    connection.instanceFollowRedirects = false
-                    try {
-                        if (connection.responseCode in 300..399) {
-                            val redirected = URL(url, connection.getHeaderField("Location") ?: error("missing redirect"))
-                            DeviceBridge.resourceUri(activity, redirected.toString())
-                            require(url.protocol != "https" || redirected.protocol == "https") { "HTTPS downgrade" }
-                            url = redirected
-                        } else {
-                            require(connection.responseCode in 200..299) { "image HTTP failure" }
-                            bytes = connection.inputStream.use { boundedRead(it) }
-                        }
-                    } finally { connection.disconnect() }
-                }
-            }
-            bytes ?: error("too many image redirects")
-        }
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
-        require(bounds.outWidth in 1..16000 && bounds.outHeight in 1..16000)
-        val options = BitmapFactory.Options().apply { inSampleSize = 1 }
-        while (bounds.outWidth / options.inSampleSize > 2048 || bounds.outHeight / options.inSampleSize > 2048) options.inSampleSize *= 2
-        return BitmapFactory.decodeByteArray(data, 0, data.size, options) ?: error("image decode failed")
-    }
-    private fun boundedRead(input: java.io.InputStream): ByteArray {
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(8192)
-        while (true) {
-            check(!Thread.currentThread().isInterrupted)
-            val n = input.read(buffer)
-            if (n < 0) break
-            require(out.size() + n <= 8 * 1024 * 1024) { "image exceeds 8 MiB" }
-            out.write(buffer, 0, n)
-        }
-        return out.toByteArray()
     }
 }

@@ -39,6 +39,12 @@ SPECS = {
                                     optional={"session_id": field("string", "A registered destination's session id, or empty for main.")}),
     "screen.clear": spec("Close the current content screen and drop any queued cards."),
     "screen.status": spec("Read what the content screen actually rendered."),
+    "standby.avatar.set": spec("Keep this picture as Muse's avatar on the standby screen, right of the clock, "
+                               "in preference to the latest card's picture. It is downloaded once and stored on the "
+                               "device, so it survives restarts and the URL expiring. Animated GIF/WebP animates "
+                               "on Android 9+. Maximum 4 MiB.",
+                               {"image": field("string", "HTTPS image URL.")}, timeout=60000),
+    "standby.avatar.clear": spec("Remove the standby avatar; the latest card's picture shows there again."),
     "media.play": spec("Play audio/video on this Android device without needing a Cast receiver. Returns a job and observed player state.",
                        {"url": URL}, {"title": TEXT, "mime": TEXT,
                                       "queue": field("array", "Additional media URL strings, max 50."),
