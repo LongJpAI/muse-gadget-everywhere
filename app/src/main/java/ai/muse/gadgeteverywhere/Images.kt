@@ -2,18 +2,14 @@ package ai.muse.gadgeteverywhere
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
-import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.os.Build
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.nio.ByteBuffer
 
-/** Card and avatar pictures: one bounded fetch and one decode, animated where Android can. Worker thread. */
+/** Card and avatar pictures: one bounded fetch and one still decode. Worker thread. */
 object Images {
     /**
      * The bytes at [source] (an HTTP(S) URL or a workspace file), at most [maxBytes]. Redirects are followed
@@ -71,28 +67,11 @@ object Images {
     }
 
     /**
-     * [data] as a drawable no larger than [maxDim] on a side. An animated GIF or WebP stays animated on
-     * Android 9 and later; before that, and for still pictures, it is a plain bitmap.
+     * [data] as a drawable no larger than [maxDim] on a side. Animated GIF/WebP shows its first frame:
+     * AnimatedImageDrawable crashed natively on the F-02K standby screen even with software frames and
+     * guards (58fef0d), so animation is not attempted at all.
      */
-    fun decode(context: Context, data: ByteArray, maxDim: Int): Drawable {
-        val (width, height) = bounds(data)
-        val sample = sample(width, height, maxDim)
-        if (Build.VERSION.SDK_INT >= 28) {
-            try {
-                val source = ImageDecoder.createSource(ByteBuffer.wrap(data))
-                return ImageDecoder.decodeDrawable(source) { decoder, _, _ ->
-                    decoder.setTargetSampleSize(sample)
-                    // Software frames: some older vendor GPUs crash drawing hardware-bitmap
-                    // animated frames (seen on F-02K with a 512px GIF on the standby screen).
-                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                }
-            } catch (_: Throwable) {
-                // Fall through to the still first frame: a picture that will not animate
-                // must never take the app down with it.
-            }
-        }
-        return decodeStill(context, data, maxDim)
-    }
+    fun decode(context: Context, data: ByteArray, maxDim: Int): Drawable = decodeStill(context, data, maxDim)
 
     /** The still first frame of [data], animated or not. */
     fun decodeStill(context: Context, data: ByteArray, maxDim: Int): Drawable {
@@ -102,18 +81,62 @@ object Images {
         return BitmapDrawable(context.resources, bitmap)
     }
 
-    /** Starts [drawable] if it is an animation; false if starting it failed. A still picture is left alone. */
-    fun start(drawable: Drawable?): Boolean = try {
-        if (Build.VERSION.SDK_INT >= 28) (drawable as? AnimatedImageDrawable)?.start()
-        true
-    } catch (_: Throwable) { false }
+    /** No-op: pictures are stills now (see [decode]); kept so callers need no animation branches. */
+    fun start(drawable: Drawable?): Boolean = true
 
-    fun stop(drawable: Drawable?) {
-        try {
-            if (Build.VERSION.SDK_INT >= 28) (drawable as? AnimatedImageDrawable)?.stop()
-        } catch (_: Throwable) { /* stopping must never crash the screen that is going away */ }
+    fun stop(drawable: Drawable?) {}
+
+    /** Whether [data] is an animated GIF or WebP, by header/chunk walk only — nothing is decoded. */
+    fun animated(data: ByteArray): Boolean = gifAnimated(data) || webpAnimated(data)
+
+    private fun gifAnimated(data: ByteArray): Boolean {
+        if (data.size < 13 || !data.copyOfRange(0, 4).contentEquals("GIF8".toByteArray())) return false
+        var i = 13
+        if (data[10].toInt() and 0x80 != 0) i += 3 * (1 shl ((data[10].toInt() and 0x07) + 1))  // global colour table
+        var frames = 0
+        while (i < data.size) {
+            when (data[i].toInt() and 0xFF) {
+                0x3B -> return frames > 1                                    // trailer
+                0x21 -> { i += 2; i = skipBlocks(data, i) ?: return frames > 1 }  // extension
+                0x2C -> {                                                    // image descriptor
+                    if (++frames > 1) return true
+                    if (i + 10 > data.size) return false
+                    val packed = data[i + 9].toInt()
+                    i += 10
+                    if (packed and 0x80 != 0) i += 3 * (1 shl ((packed and 0x07) + 1))  // local colour table
+                    i++                                                      // LZW minimum code size
+                    i = skipBlocks(data, i) ?: return false
+                }
+                else -> return frames > 1
+            }
+        }
+        return frames > 1
     }
 
-    fun animated(drawable: Drawable?): Boolean =
-        Build.VERSION.SDK_INT >= 28 && drawable is AnimatedImageDrawable
+    /** Index just past a GIF sub-block chain starting at [start], or null if it runs off the end. */
+    private fun skipBlocks(data: ByteArray, start: Int): Int? {
+        var i = start
+        while (i < data.size) {
+            val n = data[i].toInt() and 0xFF
+            i++
+            if (n == 0) return i
+            i += n
+        }
+        return null
+    }
+
+    private fun webpAnimated(data: ByteArray): Boolean {
+        if (data.size < 21 || !data.copyOfRange(0, 4).contentEquals("RIFF".toByteArray()) ||
+            !data.copyOfRange(8, 12).contentEquals("WEBP".toByteArray())) return false
+        var i = 12
+        while (i + 8 <= data.size) {
+            val size = (data[i + 4].toInt() and 0xFF) or ((data[i + 5].toInt() and 0xFF) shl 8) or
+                ((data[i + 6].toInt() and 0xFF) shl 16) or ((data[i + 7].toInt() and 0xFF) shl 24)
+            if (data.copyOfRange(i, i + 4).contentEquals("ANIM".toByteArray())) return true
+            if (data.copyOfRange(i, i + 4).contentEquals("VP8X".toByteArray()) && i + 9 <= data.size &&
+                data[i + 8].toInt() and 0x02 != 0) return true               // VP8X animation flag
+            i += 8 + size + (size and 1)
+        }
+        return false
+    }
 }

@@ -66,7 +66,7 @@ adb shell settings put secure screensaver_enabled 1
 
 A card stays for 12 hours at most, or as long as its `ttl_s` says. `screen.clear` removes it. Its title, text and picture are shown right of the clock; it is kept only in memory, and a locked device hides it. If other people see the screen, you can switch on **Don't keep Muse's last card on the standby screen** under **Settings → Events & advanced access**.
 
-Muse can instead keep its own avatar there with `standby.avatar.set` (`image`: an HTTPS URL, at most 4 MiB): the picture is downloaded once and stored on the device, so it survives restarts and the URL expiring, and it shows in preference to the latest card's picture (the card's title and text still show). An animated GIF or WebP animates on Android 9 and later. `standby.avatar.clear`, or **Remove standby avatar** in Settings, removes it.
+Muse can instead keep its own avatar there with `standby.avatar.set` (`image`: an HTTPS URL, at most 4 MiB): the picture is downloaded once and stored on the device, so it survives restarts and the URL expiring, and it shows in preference to the latest card's picture (the card's title and text still show). An animated GIF or WebP is accepted but shown as its still first frame. `standby.avatar.clear`, or **Remove standby avatar** in Settings, removes it.
 
 ## Cast receivers and installed apps
 

@@ -41,8 +41,8 @@ SPECS = {
     "screen.status": spec("Read what the content screen actually rendered."),
     "standby.avatar.set": spec("Keep this picture as Muse's avatar on the standby screen, right of the clock, "
                                "in preference to the latest card's picture. It is downloaded once and stored on the "
-                               "device, so it survives restarts and the URL expiring. Animated GIF/WebP animates "
-                               "on Android 9+. Maximum 4 MiB.",
+                               "device, so it survives restarts and the URL expiring. Animated GIF/WebP is shown as "
+                               "its still first frame. Maximum 4 MiB.",
                                {"image": field("string", "HTTPS image URL.")}, timeout=60000),
     "standby.avatar.clear": spec("Remove the standby avatar; the latest card's picture shows there again."),
     "media.play": spec("Play audio/video on this Android device without needing a Cast receiver. Returns a job and observed player state.",
