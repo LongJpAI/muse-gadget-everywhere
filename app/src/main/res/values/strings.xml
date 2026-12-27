@@ -699,6 +699,7 @@
     <!-- %1$s: the time and, if it has one, the name of the alarm. -->
     <string name="standby_next">Next alarm: %1$s</string>
     <string name="standby_destination">Chat: %1$s</string>
+    <string name="standby_queue">%1$d more cards waiting</string>
     <string name="standby_call">On a call with Muse: the microphone is on</string>
     <!-- On Home. short: button label -->
     <string name="standby_open">Standby screen</string>

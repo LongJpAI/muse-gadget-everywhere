@@ -23,7 +23,7 @@ SPECS = {
     "device.status": spec("Actual Muse connection state, pending events and recent command outcomes; no credentials."),
     "device.diagnose": spec("Run the on-device health check: OK/WARN/FAIL items with next steps; no credentials."),
     "apps.list": spec("List launchable apps with their human names and package identifiers."),
-    "screen.show": spec("Show a card on this device. Buttons produce screen.action events. Requires foreground or overlay grant.",
+    "screen.show": spec("Show a card on this device. If a card is already up, this one queues behind it (at most 10 waiting, oldest dropped) and appears when that card is closed, acknowledged by a button, or out of time; the reply state is then queued, with the queue length. Buttons produce screen.action events and close the card. Requires foreground or overlay grant.",
                         optional={"title": TEXT, "text": TEXT, "image": URL,
                                   "buttons": field("array", "Up to 6 objects: id, label."),
                                   "ttl_s": field("integer", "Hide after 1..86400 seconds; omit to keep open."),
@@ -37,7 +37,7 @@ SPECS = {
     "chat.destination.select": spec("Choose where this device's chat page and voice calls go. Omit session_id, or pass "
                                     "an empty string, for the main chat. A side chat must be added first.",
                                     optional={"session_id": field("string", "A registered destination's session id, or empty for main.")}),
-    "screen.clear": spec("Close the current content screen."),
+    "screen.clear": spec("Close the current content screen and drop any queued cards."),
     "screen.status": spec("Read what the content screen actually rendered."),
     "media.play": spec("Play audio/video on this Android device without needing a Cast receiver. Returns a job and observed player state.",
                        {"url": URL}, {"title": TEXT, "mime": TEXT,

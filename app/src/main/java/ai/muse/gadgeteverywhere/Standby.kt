@@ -80,6 +80,8 @@ class StandbyView(context: Context) : FrameLayout(context) {
         }
     }
     private val title = line("standby_title", 20f, R.color.ink, 1)
+    /** Cards waiting behind the one shown, so a queue is not invisible from the standby screen. */
+    private val queue = line("standby_queue", 16f, R.color.accent, 1)
     private val body = line("standby_text", 18f, R.color.ink, 4)
     private val observer: () -> Unit = { refresh() }
     private val clockPaint = android.text.TextPaint()
@@ -95,7 +97,7 @@ class StandbyView(context: Context) : FrameLayout(context) {
         // The picture (Muse's avatar) sits to the right of the clock.
         val clockRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         clockRow.addView(clock); clockRow.addView(picture)
-        for (view in listOf(clockRow, date, alarm, microphone, destination, title, body, connection)) column.addView(view)
+        for (view in listOf(clockRow, date, alarm, microphone, destination, title, body, queue, connection)) column.addView(view)
         title.setPadding(0, context.dp(20), 0, 0)
         addView(column, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
@@ -143,6 +145,8 @@ class StandbyView(context: Context) : FrameLayout(context) {
         set(destination, if (locked) null else ChatDestinations.current(context)?.let { context.getString(R.string.standby_destination, it.name) })
         val card = if (locked) null else LastCard.current(context)
         set(title, card?.title); set(body, card?.text)
+        val waiting = if (locked) 0 else DeviceBridge.current?.waitingCount() ?: 0
+        set(queue, if (waiting > 0) context.getString(R.string.standby_queue, waiting) else null)
         showPicture(card)
         place()
     }

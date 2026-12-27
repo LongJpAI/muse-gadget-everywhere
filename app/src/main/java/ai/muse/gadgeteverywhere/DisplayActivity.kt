@@ -50,12 +50,14 @@ class DisplayActivity : Activity(), MuseScreen {
     }
 
     override fun onDestroy() {
+        val wasMedia = panel == null && playerView != null
         panel?.release()
         playerView?.player = null
         DeviceBridge.current?.let {
             if (it.museScreen.get() === this) {
                 it.museScreen.clear()
                 it.screen = JSONObject().put("state", "hidden").put("job_id", job)
+                if (wasMedia) it.mediaGone()   // waiting cards may come now that the player is gone
             }
         }
         super.onDestroy()

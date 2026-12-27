@@ -17,15 +17,18 @@ anything that depends on them.
 ## Showing and playing
 
 - `screen.show` puts a card with text, an image or buttons on the screen. The
-  reply doesn't wait for a button: presses are in `events.list` afterwards.
+  reply doesn't wait for a button: presses are in `events.list` afterwards, and
+  a press closes the card. If a card is already up, a new one queues behind it
+  (state `queued`, at most 10 waiting) and appears when that card goes.
   With `sound: true` the device's notification sound plays once as the card
-  is shown.
+  is shown, not when it queues.
 - `media.play` plays a URL in the app's own player. `tv.cast` uses a Cast
   receiver; find one with `cast.discover`.
 - `speech.say` speaks with the voice installed on the device.
 - These report that the request was accepted. Read `screen.status`,
   `media.status` or `speech.status` before saying that it happened. `waiting`
-  means that the card comes after the alarm or call that rings now.
+  means that the card comes after the alarm or call that rings now; `queued`
+  means it comes after the card on the screen now.
 - `tv.launch` opens an installed app or a web page. Android doesn't tell the
   app whether it appeared. `apps.list` gives the package names.
 

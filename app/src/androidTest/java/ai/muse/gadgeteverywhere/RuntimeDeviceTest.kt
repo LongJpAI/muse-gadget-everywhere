@@ -280,14 +280,15 @@ class RuntimeDeviceTest {
             eventually { status().optString("state") == "rendered" }
             eventually { status().optString("state") == "hidden" }
 
-            // A new card takes over: the old one's time limit must not close it.
-            good("screen.show", JSONObject().put("text", "First").put("ttl_s", 2))
-            eventually { status().optString("state") == "rendered" }
-            val second = good("screen.show", JSONObject().put("text", "Second")).getString("job_id")
+            // A new card queues behind the one up: it appears when that one's time runs out.
+            val first = good("screen.show", JSONObject().put("text", "First").put("ttl_s", 2)).getString("job_id")
+            eventually { status().optString("job_id") == first }
+            val queued = good("screen.show", JSONObject().put("text", "Second"))
+            assertEquals("queued", queued.getString("state")); assertEquals(1, queued.getInt("queue"))
+            val second = queued.getString("job_id")
+            assertEquals(first, status().getString("job_id")); assertEquals(1, status().getInt("queue"))
             eventually { status().optString("job_id") == second }
-            Thread.sleep(3500)
-            assertEquals("rendered", status().getString("state"))
-            assertEquals(second, status().getString("job_id"))
+            assertEquals("rendered", status().getString("state")); assertEquals(0, status().getInt("queue"))
             good("screen.clear")
             eventually { status().optString("state") == "hidden" }
 

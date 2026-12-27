@@ -63,6 +63,7 @@ class CardPanel(
             content.addView(Ui.primaryButton(activity, button.getString("label")).apply {
                 setOnClickListener {
                     bridge?.emit("screen.action", JSONObject().put("job_id", job).put("id", button.getString("id")))
+                    onClose()   // a press acknowledges the card; the next waiting card takes its place
                 }
             })
         }
@@ -76,6 +77,7 @@ class CardPanel(
     /** Once, when [root] is on the screen: says so to Muse, and starts the picture and the time limit. */
     fun open() {
         val bridge = bridge ?: return
+        bridge.cardShown(request)
         bridge.museScreen = java.lang.ref.WeakReference(owner)
         bridge.screen = JSONObject().put("state", "rendered").put("mode", "card").put("job_id", job)
             .put("title", title).put("text", request.optString("text"))
@@ -94,6 +96,7 @@ class CardPanel(
         if (bridge != null && bridge.museScreen.get() === owner) {
             bridge.museScreen.clear()
             bridge.screen = JSONObject().put("state", "hidden").put("job_id", job)
+            bridge.cardGone(job)
         }
         // The view can still be drawn until its window is detached; let GC
         // release the current bitmap rather than recycling under the renderer.

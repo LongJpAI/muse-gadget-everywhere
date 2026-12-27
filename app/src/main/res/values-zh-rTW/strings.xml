@@ -532,6 +532,7 @@
     <string name="standby_name">Muse 待機畫面</string>
     <string name="standby_next">下一個鬧鐘：%1$s</string>
     <string name="standby_destination">聊天：%1$s</string>
+    <string name="standby_queue">還有 %1$d 張卡片在等候</string>
     <string name="standby_call">正在與 Muse 通話：麥克風已開啟</string>
     <string name="standby_open">待機畫面</string>
     <string name="standby_no_card">不要在待機畫面保留 Muse 的最後一張卡片</string>

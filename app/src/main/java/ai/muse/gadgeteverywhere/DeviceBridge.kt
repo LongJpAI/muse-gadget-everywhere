@@ -46,6 +46,12 @@ class DeviceBridge(context: Context) {
 
     /** A card that came while something rang. It waits, because on a TV covering the alarm's or the call's screen counts as an answer to it. */
     private var heldCard: JSONObject? = null
+    private var heldUntil = 0L
+    /** The card on the screen now, dispatched but not yet gone. A new card queues behind it instead of replacing it. */
+    private var currentCard: JSONObject? = null
+    /** Cards waiting their turn, oldest first. At most [QUEUE_MAX]; overflow drops the oldest waiting card. */
+    private val cardQueue = ArrayDeque<QueuedCard>()
+    private class QueuedCard(val request: JSONObject, val until: Long)
     /** The last card's sound, kept while it plays so it is not cut off; a new card replaces it. */
     private var cardRingtone: Ringtone? = null
     private val ringChanged: () -> Unit = { showHeld() }
@@ -59,6 +65,7 @@ class DeviceBridge(context: Context) {
         const val CARD_SOUND_SILENT = "card_sound_silent_enabled"
         const val CARD_SOUND_SILENT_START = "card_sound_silent_start"
         const val CARD_SOUND_SILENT_END = "card_sound_silent_end"
+        private const val QUEUE_MAX = 10
         private const val RINGING = "An alarm or a call is ringing on this device. Try again when that is over."
         private val COMPONENT = Regex("([A-Za-z0-9_.]{1,256})/(\\.?[A-Za-z0-9_.$]{1,256})")
         // The bridge holds only application context and is cleared on service stop.
@@ -126,21 +133,86 @@ class DeviceBridge(context: Context) {
 
     private fun hold(card: JSONObject?) {
         heldCard = card
+        heldUntil = card?.let { expiryOf(it) } ?: 0L
         Ringer.unobserve(ringChanged); IncomingCall.unobserve(ringChanged); CallSession.unobserve(ringChanged)
         if (card == null) return
         Ringer.observe(ringChanged); IncomingCall.observe(ringChanged); CallSession.observe(ringChanged)
     }
 
+    /** When a waiting card stops being worth showing: its ttl from arrival, or never. */
+    private fun expiryOf(request: JSONObject): Long =
+        if (request.has("ttl_s")) android.os.SystemClock.elapsedRealtime() + request.optLong("ttl_s") * 1000 else Long.MAX_VALUE
+
+    private fun expired(until: Long) = android.os.SystemClock.elapsedRealtime() >= until
+
+    /** Cards still to come, for the standby screen: the queue, and one held for the ringing. */
+    fun waitingCount(): Int = cardQueue.size + if (heldCard != null) 1 else 0
+
+    private fun enqueue(request: JSONObject) {
+        cardQueue.removeAll { expired(it.until) }
+        while (cardQueue.size >= QUEUE_MAX) cardQueue.removeFirst()
+        cardQueue.addLast(QueuedCard(request, expiryOf(request)))
+    }
+
+    /** Puts a card on the screen now: the call screen on a TV, else a screen of its own. Its sound and its standby copy start here, not when it queued. */
+    private fun displayCard(request: JSONObject) {
+        currentCard = request
+        try {
+            if (!CallActivity.offerCard(request)) open(DisplayActivity::class.java, request)
+        } catch (e: IllegalArgumentException) {
+            currentCard = null
+            throw e
+        }
+        LastCard.keep(request)
+        if (cardSound(request)) playCardSound()
+    }
+
+    /** Shows the next waiting card, if the screen is free. While something rings it waits as the held card instead. */
+    private fun advanceQueue() {
+        if (closed || currentCard != null) return
+        if (heldCard != null) { showHeld(); return }   // a held card is ahead of the queue
+        cardQueue.removeAll { expired(it.until) }
+        val next = cardQueue.firstOrNull() ?: return
+        if (ringing()) {
+            if (heldCard == null) { cardQueue.removeFirst(); hold(next.request) }
+            return
+        }
+        cardQueue.removeFirst()
+        try { displayCard(next.request) } catch (_: IllegalArgumentException) {
+            // Nowhere to show it (overlay taken away): keep it at the front for the next chance.
+            cardQueue.addFirst(next)
+            screen = JSONObject().put("state", "hidden")
+        }
+    }
+
+    /** A card panel is on the screen (also a rebuilt screen showing the same card again). */
+    fun cardShown(request: JSONObject) { currentCard = request }
+
+    /** The card on the screen went away: dismissed, closed, acknowledged, or out of time. The next one takes its place. */
+    fun cardGone(jobId: String) {
+        if (currentCard?.optString("job_id") != jobId) return
+        currentCard = null
+        main.post { advanceQueue() }
+    }
+
+    /** The player that replaced a card went away, so waiting cards may come now. */
+    fun mediaGone() { main.post { advanceQueue() } }
+
     /** After the ringing, or after the call if that is how it ended: only a TV's call screen shows a card itself. */
     private fun showHeld() {
         val card = heldCard ?: return
         if (ringing()) return
+        if (expired(heldUntil)) { hold(null); advanceQueue(); return }
+        if (currentCard != null) return   // a card is up; this one keeps waiting behind it
         val shown = CallActivity.offerCard(card)
         if (!shown && CallSession.isActive()) return
         hold(null)
+        currentCard = card
         if (!shown) try { open(DisplayActivity::class.java, card) } catch (_: IllegalArgumentException) {
+            currentCard = null
             screen = JSONObject().put("state", "hidden"); return
         }
+        LastCard.keep(card)
         if (cardSound(card)) playCardSound()
     }
 
@@ -260,28 +332,38 @@ class DeviceBridge(context: Context) {
             }
             if (request.has("ttl_s")) require(request.getInt("ttl_s") in 1..86400) { "ttl_s must be 1..86400" }
             if (request.has("image")) resourceUri(app, request.getString("image"))
-            val sound = cardSound(request)
+            cardSound(request)   // refused here if malformed; decided again when the card is shown
             val waits = ringing()
-            if (waits) {
-                require(canPresent()) { "Open the app or grant overlay access to show this screen" }
-                hold(request)   // its sound plays when it is shown, in showHeld
-                screen = JSONObject().put("state", "waiting").put("job_id", request.getString("job_id"))
-            } else {
-                if (!CallActivity.offerCard(request)) open(DisplayActivity::class.java, request)
-                if (sound) playCardSound()
+            val state = when {
+                waits && heldCard == null && currentCard == null && cardQueue.isEmpty() -> {
+                    require(canPresent()) { "Open the app or grant overlay access to show this screen" }
+                    hold(request)   // its sound plays when it is shown, in showHeld
+                    screen = JSONObject().put("state", "waiting").put("job_id", request.getString("job_id"))
+                    "waiting"
+                }
+                // A card is up (or others wait): this one queues behind them instead of replacing anything.
+                currentCard != null || heldCard != null || cardQueue.isNotEmpty() -> {
+                    enqueue(request)
+                    if (!waits) advanceQueue()   // the screen may have freed since the queue stalled
+                    "queued"
+                }
+                else -> { displayCard(request); "requested" }
             }
-            LastCard.keep(request)
-            JSONObject().put("state", if (waits) "waiting" else "requested").put("job_id", request.getString("job_id"))
+            JSONObject().put("state", state).put("job_id", request.getString("job_id")).put("queue", cardQueue.size)
         }
         "chat.destination.add" -> ChatDestinations.add(app, params.getString("name"), params.getString("session_id"))
         "chat.destination.list" -> ChatDestinations.described(app)
         "chat.destination.select" -> ChatDestinations.select(app, if (params.isNull("session_id")) null else params.optString("session_id"))
-        "screen.clear" -> { LastCard.clear(); hold(null); museScreen.get()?.closeMuseScreen(); screen = JSONObject().put("state", "hidden"); screen }
-        "screen.status" -> JSONObject(screen.toString())
+        "screen.clear" -> {
+            LastCard.clear(); hold(null); cardQueue.clear(); currentCard = null
+            museScreen.get()?.closeMuseScreen(); screen = JSONObject().put("state", "hidden"); screen
+        }
+        "screen.status" -> JSONObject(screen.toString()).put("queue", cardQueue.size).put("waiting", heldCard != null)
         "media.play" -> {
             quiet()
             require(canPresent()) { "Open the app or grant overlay access to show the player" }
             val result = media.play(params)
+            currentCard = null   // the player takes the card's place; waiting cards come when it goes
             open(DisplayActivity::class.java, JSONObject().put("mode", "media").put("job_id", result.getString("job_id")))
             result
         }
@@ -431,7 +513,7 @@ class DeviceBridge(context: Context) {
 
     fun close() {
         closed = true
-        hold(null)
+        hold(null); cardQueue.clear(); currentCard = null
         museScreen.get()?.closeMuseScreen()
         media.close()
         sensors.close()
