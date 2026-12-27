@@ -125,8 +125,8 @@ class StandbyView(context: Context) : FrameLayout(context) {
         place()
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); WakeWord.observe(observer); CallSession.observe(observer); tick.run() }
-    override fun onDetachedFromWindow() { removeCallbacks(tick); WakeWord.unobserve(observer); CallSession.unobserve(observer); super.onDetachedFromWindow() }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); WakeWord.observe(observer); CallSession.observe(observer); if (picture.visibility == View.VISIBLE) Images.start(picture.drawable); tick.run() }
+    override fun onDetachedFromWindow() { removeCallbacks(tick); Images.stop(picture.drawable); WakeWord.unobserve(observer); CallSession.unobserve(observer); super.onDetachedFromWindow() }
 
     internal fun refresh() {
         fun set(view: TextView, text: String?) {
@@ -177,9 +177,9 @@ class StandbyView(context: Context) : FrameLayout(context) {
         pictureLoading = key
         Executors.newSingleThreadExecutor().execute {
             val loaded = try {
-                if (avatar != null) Images.decode(context, avatar, 512)
+                if (avatar != null) Images.decode(context, avatar, 384)   // shown at 120dp; smaller frames, less to crash
                 else Images.decode(context, Images.fetch(context, card!!.image, 8 * 1024 * 1024), 512)
-            } catch (_: Exception) { null }
+            } catch (_: Throwable) { null }   // a bad picture is a missing picture, never a crash
             Handler(Looper.getMainLooper()).post {
                 if (pictureLoading == key) pictureLoading = null
                 if (loaded != null) {
@@ -191,11 +191,21 @@ class StandbyView(context: Context) : FrameLayout(context) {
     }
 
     private fun putPicture(key: String, drawable: android.graphics.drawable.Drawable) {
-        Images.stop(picture.drawable)
-        picture.setImageDrawable(drawable)
-        pictureKey = key
-        picture.visibility = View.VISIBLE
-        Images.start(drawable)
+        try {
+            Images.stop(picture.drawable)
+            picture.setImageDrawable(drawable)
+            pictureKey = key
+            picture.visibility = View.VISIBLE
+            // Only animate while on screen; onAttachedToWindow restarts it after a detach.
+            if (isAttachedToWindow && !Images.start(drawable)) throw IllegalStateException("animation would not start")
+        } catch (_: Throwable) {
+            Images.stop(drawable)
+            picture.setImageDrawable(null)
+            picture.visibility = View.GONE
+            pictureKey = null
+            pictureFailed = key   // not retried until a different picture belongs there
+            if (avatarDrawableKey == key) { avatarDrawable = null; avatarDrawableKey = null }
+        }
     }
 
     private fun place(minute: Long = System.currentTimeMillis() / 60_000) {

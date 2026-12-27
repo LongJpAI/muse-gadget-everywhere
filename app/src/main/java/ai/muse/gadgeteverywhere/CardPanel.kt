@@ -106,13 +106,18 @@ class CardPanel(
                 val drawable = Images.decode(activity, Images.fetch(activity, imageSource, 8 * 1024 * 1024), 2048)
                 handler.post {
                     if (!released) {
-                        view.setImageDrawable(drawable)
-                        imageDrawable = drawable
-                        Images.start(drawable)   // an animated GIF or WebP, where Android can
-                        bridge?.screen?.put("image_state", "rendered")
+                        try {
+                            view.setImageDrawable(drawable)
+                            imageDrawable = drawable
+                            if (!Images.start(drawable)) throw IllegalStateException("animation would not start")
+                            bridge?.screen?.put("image_state", "rendered")
+                        } catch (_: Throwable) {
+                            Images.stop(drawable); view.setImageDrawable(null); imageDrawable = null
+                            bridge?.screen?.put("image_state", "error")
+                        }
                     }
                 }
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
                 handler.post {
                     if (!released) {
                         bridge?.screen?.put("image_state", "error")

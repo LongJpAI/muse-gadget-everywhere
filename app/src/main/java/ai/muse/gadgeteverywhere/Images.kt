@@ -78,21 +78,40 @@ object Images {
         val (width, height) = bounds(data)
         val sample = sample(width, height, maxDim)
         if (Build.VERSION.SDK_INT >= 28) {
-            val source = ImageDecoder.createSource(ByteBuffer.wrap(data))
-            return ImageDecoder.decodeDrawable(source) { decoder, _, _ -> decoder.setTargetSampleSize(sample) }
+            try {
+                val source = ImageDecoder.createSource(ByteBuffer.wrap(data))
+                return ImageDecoder.decodeDrawable(source) { decoder, _, _ ->
+                    decoder.setTargetSampleSize(sample)
+                    // Software frames: some older vendor GPUs crash drawing hardware-bitmap
+                    // animated frames (seen on F-02K with a 512px GIF on the standby screen).
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+            } catch (_: Throwable) {
+                // Fall through to the still first frame: a picture that will not animate
+                // must never take the app down with it.
+            }
         }
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        return decodeStill(context, data, maxDim)
+    }
+
+    /** The still first frame of [data], animated or not. */
+    fun decodeStill(context: Context, data: ByteArray, maxDim: Int): Drawable {
+        val (width, height) = bounds(data)
+        val options = BitmapFactory.Options().apply { inSampleSize = sample(width, height, maxDim) }
         val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, options) ?: error("image decode failed")
         return BitmapDrawable(context.resources, bitmap)
     }
 
-    /** Starts [drawable] if it is an animation; a still picture is left alone. */
-    fun start(drawable: Drawable?) {
+    /** Starts [drawable] if it is an animation; false if starting it failed. A still picture is left alone. */
+    fun start(drawable: Drawable?): Boolean = try {
         if (Build.VERSION.SDK_INT >= 28) (drawable as? AnimatedImageDrawable)?.start()
-    }
+        true
+    } catch (_: Throwable) { false }
 
     fun stop(drawable: Drawable?) {
-        if (Build.VERSION.SDK_INT >= 28) (drawable as? AnimatedImageDrawable)?.stop()
+        try {
+            if (Build.VERSION.SDK_INT >= 28) (drawable as? AnimatedImageDrawable)?.stop()
+        } catch (_: Throwable) { /* stopping must never crash the screen that is going away */ }
     }
 
     fun animated(drawable: Drawable?): Boolean =
