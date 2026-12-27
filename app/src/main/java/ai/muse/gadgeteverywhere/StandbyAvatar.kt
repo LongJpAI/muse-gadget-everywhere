@@ -39,7 +39,7 @@ object StandbyAvatar {
         require(data.isNotEmpty()) { "avatar image is empty" }
         val (width, height) = Images.bounds(data)
         Images.decode(context, data, 512)   // proves the first frame decodes
-        val animated = Images.animated(data)   // header only; shown as a still (see Images.decode)
+        val animated = Images.animated(data)   // header only; animates only if the user enabled it (see Images.decode)
         val target = file(context)
         val staging = File(context.filesDir, "standby-avatar.new")
         staging.writeBytes(data)

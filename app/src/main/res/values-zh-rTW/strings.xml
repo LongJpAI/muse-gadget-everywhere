@@ -539,6 +539,7 @@
     <string name="standby_avatar_set">待機畫面頭像：已設定</string>
     <string name="standby_avatar_none">待機畫面頭像：無</string>
     <string name="standby_avatar_clear">移除待機畫面頭像</string>
+    <string name="animate_pictures">動畫顯示圖片（部分裝置可能當機）</string>
     <string name="card_sound_default">卡片通知音效</string>
     <string name="card_sound_silent">卡片音效靜音時段</string>
     <string name="card_sound_silent_start">靜音開始（HH:MM）</string>

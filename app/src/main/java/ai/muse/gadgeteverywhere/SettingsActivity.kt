@@ -139,6 +139,7 @@ class SettingsActivity : Activity() {
         }
         avatarClear.setOnClickListener { StandbyAvatar.clear(this@SettingsActivity); showAvatar() }
         group.addView(avatarLine); group.addView(avatarClear); showAvatar()
+        toggle(Images.ANIMATE, R.string.animate_pictures)
         toggle(DeviceBridge.CARD_SOUND_DEFAULT, R.string.card_sound_default)
         toggle(DeviceBridge.CARD_SOUND_SILENT, R.string.card_sound_silent)
         field(DeviceBridge.CARD_SOUND_SILENT_START, R.string.card_sound_silent_start, fallback = "23:00")

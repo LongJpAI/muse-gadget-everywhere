@@ -709,6 +709,7 @@
     <string name="standby_avatar_none">Standby avatar: none</string>
     <string name="standby_avatar_clear">Remove standby avatar</string>
     <!-- A switch in Settings: cards play the notification sound unless a card asks for silence. -->
+    <string name="animate_pictures">Animate pictures (may crash some devices)</string>
     <string name="card_sound_default">Card notification sound</string>
     <string name="card_sound_silent">Silent hours for card sound</string>
     <string name="card_sound_silent_start">Silent from (HH:MM)</string>

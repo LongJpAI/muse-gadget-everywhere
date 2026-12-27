@@ -2,15 +2,24 @@ package ai.muse.gadgeteverywhere
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.nio.ByteBuffer
 
-/** Card and avatar pictures: one bounded fetch and one still decode. Worker thread. */
+/** Card and avatar pictures: one bounded fetch and one decode. Worker thread. */
 object Images {
+    /** Settings key: animate GIF/WebP pictures. Off by default; some devices crash animating (F-02K). */
+    const val ANIMATE = "animate_pictures"
+
+    fun animate(context: Context): Boolean = AppSettings.read(context).optBoolean(ANIMATE, false)
+
     /**
      * The bytes at [source] (an HTTP(S) URL or a workspace file), at most [maxBytes]. Redirects are followed
      * by hand, at most five, never from HTTPS down to HTTP, and every hop passes the same check as the first.
@@ -67,11 +76,25 @@ object Images {
     }
 
     /**
-     * [data] as a drawable no larger than [maxDim] on a side. Animated GIF/WebP shows its first frame:
-     * AnimatedImageDrawable crashed natively on the F-02K standby screen even with software frames and
-     * guards (58fef0d), so animation is not attempted at all.
+     * [data] as a drawable no larger than [maxDim] on a side. Animated GIF/WebP animates only when the
+     * user turned [ANIMATE] on (Android 9+): AnimatedImageDrawable crashed natively on the F-02K standby
+     * screen even with software frames and guards (58fef0d), so the default is the still first frame.
      */
-    fun decode(context: Context, data: ByteArray, maxDim: Int): Drawable = decodeStill(context, data, maxDim)
+    fun decode(context: Context, data: ByteArray, maxDim: Int): Drawable {
+        if (Build.VERSION.SDK_INT >= 28 && animate(context)) {
+            val (width, height) = bounds(data)
+            try {
+                val source = ImageDecoder.createSource(ByteBuffer.wrap(data))
+                return ImageDecoder.decodeDrawable(source) { decoder, _, _ ->
+                    decoder.setTargetSampleSize(sample(width, height, maxDim))
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+            } catch (_: Throwable) {
+                // Fall through to the still first frame.
+            }
+        }
+        return decodeStill(context, data, maxDim)
+    }
 
     /** The still first frame of [data], animated or not. */
     fun decodeStill(context: Context, data: ByteArray, maxDim: Int): Drawable {
@@ -81,10 +104,17 @@ object Images {
         return BitmapDrawable(context.resources, bitmap)
     }
 
-    /** No-op: pictures are stills now (see [decode]); kept so callers need no animation branches. */
-    fun start(drawable: Drawable?): Boolean = true
+    /** Starts [drawable] if it is an animation; false if starting failed. Stills are left alone. */
+    fun start(drawable: Drawable?): Boolean = try {
+        if (Build.VERSION.SDK_INT >= 28) (drawable as? AnimatedImageDrawable)?.start()
+        true
+    } catch (_: Throwable) { false }
 
-    fun stop(drawable: Drawable?) {}
+    fun stop(drawable: Drawable?) {
+        try {
+            if (Build.VERSION.SDK_INT >= 28) (drawable as? AnimatedImageDrawable)?.stop()
+        } catch (_: Throwable) { /* stopping must never crash the screen going away */ }
+    }
 
     /** Whether [data] is an animated GIF or WebP, by header/chunk walk only — nothing is decoded. */
     fun animated(data: ByteArray): Boolean = gifAnimated(data) || webpAnimated(data)

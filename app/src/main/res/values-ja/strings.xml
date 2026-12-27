@@ -539,6 +539,7 @@
     <string name="standby_avatar_set">待機画面のアバター：設定済み</string>
     <string name="standby_avatar_none">待機画面のアバター：なし</string>
     <string name="standby_avatar_clear">待機画面のアバターを削除</string>
+    <string name="animate_pictures">画像をアニメーション表示（端末により落ちる場合あり）</string>
     <string name="card_sound_default">カードの通知音</string>
     <string name="card_sound_silent">カード通知音のサイレント時間</string>
     <string name="card_sound_silent_start">サイレント開始（HH:MM）</string>
