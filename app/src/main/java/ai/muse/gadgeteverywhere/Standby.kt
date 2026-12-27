@@ -14,13 +14,21 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
 import ai.muse.gadgeteverywhere.Ui.dp
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Locale
+import java.util.concurrent.Executors
 
 /** Muse's latest card, for the standby screen. Only in memory: it may be private, and after a restart it is old news. Main thread. */
 object LastCard {
@@ -29,14 +37,19 @@ object LastCard {
     private const val KEEP_MS = 12 * 3_600_000L
     @Volatile internal var now: () -> Long = { SystemClock.elapsedRealtime() }
 
-    class Card internal constructor(val title: String, val text: String, internal val until: Long)
+    class Card internal constructor(val title: String, val text: String, val image: String, internal val until: Long) {
+        /** The decoded picture, once loaded. Only in memory, like the rest of the card. */
+        @Volatile var bitmap: Bitmap? = null
+        @Volatile var loading = false
+    }
     private var card: Card? = null
 
     fun keep(request: JSONObject) {
         val title = request.optString("title").trim(); val text = request.optString("text").trim()
+        val image = request.optString("image").trim()
         val forMs = if (request.has("ttl_s")) minOf(KEEP_MS, request.optLong("ttl_s") * 1000) else KEEP_MS
-        // A picture alone is not shown here, and the card before it is not the latest any more.
-        card = if (title.isEmpty() && text.isEmpty()) null else Card(title, text, now() + forMs)
+        // A picture alone is kept too, so an avatar card stays on the standby screen.
+        card = if (title.isEmpty() && text.isEmpty() && image.isEmpty()) null else Card(title, text, image, now() + forMs)
     }
 
     fun clear() { card = null }
@@ -58,6 +71,11 @@ class StandbyView(context: Context) : FrameLayout(context) {
     private val connection = line("standby_connection", 14f, R.color.ink_dim, 1)
     /** This hides the notification, and a screen saver also the sign that a TV shows while Hey Muse listens, so an open microphone is told here. */
     private val microphone = line("standby_microphone", 16f, R.color.accent, 1)
+    private val picture = ImageView(context).apply {
+        tag = "standby_picture"; adjustViewBounds = true; visibility = View.GONE
+        layoutParams = LinearLayout.LayoutParams(context.dp(160), LinearLayout.LayoutParams.WRAP_CONTENT)
+        setPadding(0, context.dp(20), 0, 0)
+    }
     private val title = line("standby_title", 20f, R.color.ink, 1)
     private val body = line("standby_text", 18f, R.color.ink, 4)
     private val observer: () -> Unit = { refresh() }
@@ -71,8 +89,8 @@ class StandbyView(context: Context) : FrameLayout(context) {
             format12Hour = pattern; format24Hour = pattern
             textSize = 20f; setTextColor(context.getColor(R.color.ink_dim))
         }
-        for (view in listOf(clock, date, alarm, microphone, title, body, connection)) column.addView(view)
-        title.setPadding(0, context.dp(20), 0, 0)
+        for (view in listOf(clock, date, alarm, microphone, picture, title, body, connection)) column.addView(view)
+        title.setPadding(0, context.dp(12), 0, 0)
         addView(column, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
 
@@ -118,7 +136,30 @@ class StandbyView(context: Context) : FrameLayout(context) {
         })
         val card = if (locked) null else LastCard.current(context)
         set(title, card?.title); set(body, card?.text)
+        showPicture(card)
         place()
+    }
+
+    private fun showPicture(card: LastCard.Card?) {
+        val bitmap = card?.bitmap
+        if (bitmap != null && picture.drawable == null) picture.setImageBitmap(bitmap)
+        if (card == null || card.image.isEmpty()) {
+            picture.setImageDrawable(null); picture.visibility = View.GONE; return
+        }
+        picture.visibility = if (bitmap != null) View.VISIBLE else View.GONE
+        if (bitmap == null && !card.loading) {
+            card.loading = true
+            Executors.newSingleThreadExecutor().execute {
+                try {
+                    val loaded = loadStandbyImage(context, card.image)
+                    Handler(Looper.getMainLooper()).post {
+                        card.bitmap = loaded; card.loading = false; refresh()
+                    }
+                } catch (_: Exception) {
+                    card.loading = false
+                }
+            }
+        }
     }
 
     private fun place(minute: Long = System.currentTimeMillis() / 60_000) {
@@ -179,4 +220,39 @@ class StandbyDream : DreamService() {
         isFullscreen = true
         setContentView(StandbyView(this))
     }
+}
+
+/** Loads a card picture for the standby screen, with the same bounds as the card itself. */
+private fun loadStandbyImage(context: Context, source: String): Bitmap {
+    val uri = DeviceBridge.resourceUri(context, source)
+    val data = if (uri.scheme == "file") java.io.File(requireNotNull(uri.path)).inputStream().use { it.readBytes() }
+    else {
+        var url = URL(source); var bytes: ByteArray? = null
+        repeat(5) {
+            if (bytes == null) {
+                val connection = url.openConnection() as HttpURLConnection
+                connection.connectTimeout = 8000; connection.readTimeout = 8000
+                connection.instanceFollowRedirects = false
+                try {
+                    if (connection.responseCode in 300..399) {
+                        val redirected = URL(url, connection.getHeaderField("Location") ?: error("missing redirect"))
+                        DeviceBridge.resourceUri(context, redirected.toString())
+                        require(url.protocol != "https" || redirected.protocol == "https") { "HTTPS downgrade" }
+                        url = redirected
+                    } else {
+                        require(connection.responseCode in 200..299) { "image HTTP failure" }
+                        bytes = connection.inputStream.use { it.readBytes() }
+                    }
+                } finally { connection.disconnect() }
+            }
+        }
+        bytes ?: error("too many image redirects")
+    }
+    require(data.size <= 8 * 1024 * 1024) { "image exceeds 8 MiB" }
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+    require(bounds.outWidth in 1..16000 && bounds.outHeight in 1..16000)
+    val options = BitmapFactory.Options().apply { inSampleSize = 1 }
+    while (bounds.outWidth / options.inSampleSize > 512 || bounds.outHeight / options.inSampleSize > 512) options.inSampleSize *= 2
+    return BitmapFactory.decodeByteArray(data, 0, data.size, options) ?: error("image decode failed")
 }
