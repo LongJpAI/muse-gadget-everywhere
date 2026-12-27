@@ -53,6 +53,8 @@ class DeviceBridge(context: Context) {
     init { current = this; Alarms.tellMissed(app) }
 
     companion object {
+        /** Settings key: cards sound by default, unless a card says otherwise. Off until the user turns it on. */
+        const val CARD_SOUND_DEFAULT = "card_sound_default"
         private const val RINGING = "An alarm or a call is ringing on this device. Try again when that is over."
         private val COMPONENT = Regex("([A-Za-z0-9_.]{1,256})/(\\.?[A-Za-z0-9_.$]{1,256})")
         // The bridge holds only application context and is cleared on service stop.
@@ -138,9 +140,9 @@ class DeviceBridge(context: Context) {
         if (cardSound(card)) playCardSound()
     }
 
-    /** Whether a card asked for its sound: true, or the word for what it plays. Anything else is refused. */
+    /** Whether a card sounds: its own sound (true, or the word for what it plays) wins; without one, the setting decides. Anything else is refused. */
     private fun cardSound(request: JSONObject): Boolean {
-        if (!request.has("sound") || request.isNull("sound")) return false
+        if (!request.has("sound") || request.isNull("sound")) return AppSettings.read(app).optBoolean(CARD_SOUND_DEFAULT, false)
         return when (val sound = request.get("sound")) {
             is Boolean -> sound
             "notification" -> true

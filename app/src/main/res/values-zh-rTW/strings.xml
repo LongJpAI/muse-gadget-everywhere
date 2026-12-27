@@ -535,6 +535,7 @@
     <string name="standby_call">正在與 Muse 通話：麥克風已開啟</string>
     <string name="standby_open">待機畫面</string>
     <string name="standby_no_card">不要在待機畫面保留 Muse 的最後一張卡片</string>
+    <string name="card_sound_default">卡片通知音效</string>
 
     <!-- SelfTest -->
     <string name="selftest_sentence">這是喇叭測試。</string>

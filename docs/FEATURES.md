@@ -6,7 +6,7 @@ The same validated command interface serves Muse, **Device controls**, and local
 
 | Command | Parameters | Observed outcome |
 |---|---|---|
-| `screen.show` | Optional `title`, `text`, `image`, `buttons: [{id,label}]`, `ttl_s`, `sound` (true, or `"notification"`: the device's notification sound once as the card is shown; a waiting card sounds when it appears, never over a ringing alarm or call) | Requested job; `screen.status` confirms rendering and image completion |
+| `screen.show` | Optional `title`, `text`, `image`, `buttons: [{id,label}]`, `ttl_s`, `sound` (true, or `"notification"`: the device's notification sound once as the card is shown; a waiting card sounds when it appears, never over a ringing alarm or call; without `sound`, the Settings switch "Card notification sound" decides, off by default, and `sound: false` keeps a card silent either way) | Requested job; `screen.status` confirms rendering and image completion |
 | `screen.clear`, `screen.status` | None | Hidden/rendered state of this app's screen |
 | `media.play` | `url`; optional `queue`, `subtitle`, `mime`, `title` | Native player job, then `media.status` shows playing/buffering/error |
 | `media.control` | `action`: pause/resume/stop/next/previous/seek/volume; `value` for seek seconds or volume 0–1 | Observed player state, position and queue index |

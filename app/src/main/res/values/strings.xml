@@ -704,6 +704,8 @@
     <string name="standby_open">Standby screen</string>
     <!-- A switch in Settings. -->
     <string name="standby_no_card">Don\'t keep Muse\'s last card on the standby screen</string>
+    <!-- A switch in Settings: cards play the notification sound unless a card asks for silence. -->
+    <string name="card_sound_default">Card notification sound</string>
 
     <!-- SelfTest, run from the report screen: the sentence it speaks, the test card, and the camera preview without access. -->
     <string name="selftest_sentence">This is a test of the speaker.</string>
