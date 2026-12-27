@@ -26,7 +26,9 @@ SPECS = {
     "screen.show": spec("Show a card on this device. Buttons produce screen.action events. Requires foreground or overlay grant.",
                         optional={"title": TEXT, "text": TEXT, "image": URL,
                                   "buttons": field("array", "Up to 6 objects: id, label."),
-                                  "ttl_s": field("integer", "Hide after 1..86400 seconds; omit to keep open.")}),
+                                  "ttl_s": field("integer", "Hide after 1..86400 seconds; omit to keep open."),
+                                  "sound": field("boolean", "Play the device's notification sound once when the card "
+                                                 "is shown; \"notification\" is also accepted. Default false.")}),
     "chat.destination.add": spec("Register a side chat as a chat/call destination on this device, or rename it. "
                                  "Returns the destinations and the current one.",
                                  {"name": field("string", "Shown on the device, 1..64 characters."),
@@ -160,6 +162,9 @@ def validate(command, params, specs):
              "object": dict, "array": list}
     for key, value in params.items():
         kind = (required.get(key) or optional[key])["type"]
+        # screen.show's sound also accepts the word for what it plays.
+        if command == "screen.show" and key == "sound" and value == "notification":
+            continue
         if not isinstance(value, types[kind]) or (kind in ("integer", "number") and isinstance(value, bool)):
             raise ValueError(f"{key} must be {kind}")
         if isinstance(value, float) and not math.isfinite(value):

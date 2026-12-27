@@ -18,6 +18,8 @@ anything that depends on them.
 
 - `screen.show` puts a card with text, an image or buttons on the screen. The
   reply doesn't wait for a button: presses are in `events.list` afterwards.
+  With `sound: true` the device's notification sound plays once as the card
+  is shown.
 - `media.play` plays a URL in the app's own player. `tv.cast` uses a Cast
   receiver; find one with `cast.discover`.
 - `speech.say` speaks with the voice installed on the device.

@@ -8,6 +8,9 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
+import android.media.AudioAttributes
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -43,6 +46,8 @@ class DeviceBridge(context: Context) {
 
     /** A card that came while something rang. It waits, because on a TV covering the alarm's or the call's screen counts as an answer to it. */
     private var heldCard: JSONObject? = null
+    /** The last card's sound, kept while it plays so it is not cut off; a new card replaces it. */
+    private var cardRingtone: Ringtone? = null
     private val ringChanged: () -> Unit = { showHeld() }
 
     init { current = this; Alarms.tellMissed(app) }
@@ -127,7 +132,35 @@ class DeviceBridge(context: Context) {
         val shown = CallActivity.offerCard(card)
         if (!shown && CallSession.isActive()) return
         hold(null)
-        if (!shown) try { open(DisplayActivity::class.java, card) } catch (_: IllegalArgumentException) { screen = JSONObject().put("state", "hidden") }
+        if (!shown) try { open(DisplayActivity::class.java, card) } catch (_: IllegalArgumentException) {
+            screen = JSONObject().put("state", "hidden"); return
+        }
+        if (cardSound(card)) playCardSound()
+    }
+
+    /** Whether a card asked for its sound: true, or the word for what it plays. Anything else is refused. */
+    private fun cardSound(request: JSONObject): Boolean {
+        if (!request.has("sound") || request.isNull("sound")) return false
+        return when (val sound = request.get("sound")) {
+            is Boolean -> sound
+            "notification" -> true
+            else -> throw IllegalArgumentException("sound must be true or \"notification\"")
+        }
+    }
+
+    /** The device's own notification sound, once, as the card appears. Never over a ringing alarm or call, or a call itself. Main thread. */
+    private fun playCardSound() {
+        if (ringing() || CallSession.isActive()) return
+        val uri = RingtoneManager.getActualDefaultRingtoneUri(app, RingtoneManager.TYPE_NOTIFICATION)
+            ?: RingtoneManager.getActualDefaultRingtoneUri(app, RingtoneManager.TYPE_ALARM) ?: return
+        try {
+            cardRingtone?.stop()
+            cardRingtone = RingtoneManager.getRingtone(app, uri)?.apply {
+                audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+                play()
+            }
+        } catch (_: Exception) { /* A card without its sound is still a card. */ }
     }
 
     fun canPresent(): Boolean = GadgetApplication.visibleActivity.get() != null || Settings.canDrawOverlays(app)
@@ -201,12 +234,16 @@ class DeviceBridge(context: Context) {
             }
             if (request.has("ttl_s")) require(request.getInt("ttl_s") in 1..86400) { "ttl_s must be 1..86400" }
             if (request.has("image")) resourceUri(app, request.getString("image"))
+            val sound = cardSound(request)
             val waits = ringing()
             if (waits) {
                 require(canPresent()) { "Open the app or grant overlay access to show this screen" }
-                hold(request)
+                hold(request)   // its sound plays when it is shown, in showHeld
                 screen = JSONObject().put("state", "waiting").put("job_id", request.getString("job_id"))
-            } else if (!CallActivity.offerCard(request)) open(DisplayActivity::class.java, request)
+            } else {
+                if (!CallActivity.offerCard(request)) open(DisplayActivity::class.java, request)
+                if (sound) playCardSound()
+            }
             LastCard.keep(request)
             JSONObject().put("state", if (waits) "waiting" else "requested").put("job_id", request.getString("job_id"))
         }
