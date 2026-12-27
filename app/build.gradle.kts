@@ -79,6 +79,16 @@ android {
     sourceSets.getByName("androidTest").assets.srcDir("../vendor/muse-gadget-sdk/linux/tests/vectors")
     // Release keys stay outside source control. Missing values produce an
     // explicitly unsigned APK, never a release signed with the debug key.
+    // Fork: a fixed debug signing key (from CI secrets) so builds can update in place.
+    val debugStore = providers.environmentVariable("MUSE_DEBUG_STORE").orNull
+    if (debugStore != null) {
+        signingConfigs.create("forkDebug") {
+            storeFile = file(debugStore)
+            storePassword = providers.environmentVariable("MUSE_DEBUG_STORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("MUSE_DEBUG_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("MUSE_DEBUG_STORE_PASSWORD").get()
+        }
+    }
     val releaseStore = providers.environmentVariable("MUSE_RELEASE_STORE").orNull
     if (releaseStore != null) {
         signingConfigs.create("production") {
@@ -105,6 +115,7 @@ android {
     androidResources { generateLocaleConfig = true }
     buildTypes {
         debug {
+            if (debugStore != null) signingConfig = signingConfigs.getByName("forkDebug")
             // en-XA (long, accented) and ar-XB (right to left) show layouts a translation would break.
             isPseudoLocalesEnabled = true
         }

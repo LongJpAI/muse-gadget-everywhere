@@ -85,6 +85,20 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v3
 
+      - name: Fixed debug signing key (fork)
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+          DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/debug.p12"
+            {
+              echo "MUSE_DEBUG_STORE=$RUNNER_TEMP/debug.p12"
+              echo "MUSE_DEBUG_STORE_PASSWORD=$DEBUG_KEYSTORE_PASSWORD"
+              echo "MUSE_DEBUG_KEY_ALIAS=musefork"
+            } >> "$GITHUB_ENV"
+          fi
+
       - name: Compile and lint Android runtime
         run: ./gradlew -PmodernRuntime=${{ matrix.modern }} :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:lintDebug --no-daemon
 
