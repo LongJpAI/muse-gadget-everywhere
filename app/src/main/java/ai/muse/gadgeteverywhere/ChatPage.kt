@@ -353,7 +353,8 @@ class ChatPage(private val activity: Activity) {
         if (model.page === this) { model.page = null; model.stopLive() }
     }
 
-    fun build(content: LinearLayout) {
+    /** [bar] is the fixed bar under the scrolling page: the destination stays visible however long the history is. */
+    fun build(content: LinearLayout, bar: LinearLayout) {
         content.addView(Ui.twoToneTitle(activity, activity.getString(R.string.nav_chat), "", 28f).apply { Ui.run { accessibilityHeadingCompat() } })
         content.addView(Ui.bodyText(activity, 15f).apply {
             text = activity.getString(R.string.chat_help); setTextColor(activity.getColor(R.color.ink_dim)); setPadding(0, activity.dp(6), 0, activity.dp(12))
@@ -362,7 +363,8 @@ class ChatPage(private val activity: Activity) {
             tag = "chat_destination"; setOnClickListener { pickDestination() }
         }
         destinationButton = destination
-        content.addView(destination)
+        bar.addView(destination)
+        bar.visibility = View.VISIBLE
         val list = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             isFocusable = true
@@ -440,7 +442,7 @@ class ChatPage(private val activity: Activity) {
             timeLabel = this; ticker.run()
         })
         if (!mic) host.addView(note(activity.getString(R.string.chat_call_needs_mic)).apply { tag = "chat_call_note"; setPadding(0, activity.dp(8), 0, 0) })
-        val order = listOf<View>(input) + buttons + list
+        val order = listOf<View>(input) + buttons + listOfNotNull(destinationButton) + list
         order.forEach { it.id = if (it.id == View.NO_ID) View.generateViewId() else it.id }
         order.forEachIndexed { i, view ->
             if (i + 1 < order.size) { view.nextFocusDownId = order[i + 1].id; view.nextFocusForwardId = order[i + 1].id }

@@ -25,6 +25,8 @@ import ai.muse.gadgeteverywhere.Ui.dp
 class ControlActivity : Activity() {
     private lateinit var content: LinearLayout
     private lateinit var scroll: ScrollView
+    /** A fixed bar under the scrolling page, for controls that must stay visible (the chat destination). */
+    private lateinit var pageBar: LinearLayout
     private lateinit var connection: TextView
     private val navigation = mutableListOf<Button>()
     private var page = 0
@@ -127,14 +129,23 @@ class ControlActivity : Activity() {
             // As in Ui.screenFrame: a page that has the focus while it scrolls should not turn gray all over.
             if (android.os.Build.VERSION.SDK_INT >= 26) defaultFocusHighlightEnabled = false
         }
+        pageBar = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, dp(8), 0, 0)
+        }
         if (wide) {
             sidebar.addView(nav)
             // A short landscape or enlarged text can scroll the rail without losing destinations.
             root.addView(ScrollView(this).apply { addView(sidebar) }, LinearLayout.LayoutParams(dp(180), -1).apply { marginEnd = dp(32) })
-            root.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f))
+            val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            column.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            column.addView(pageBar)
+            root.addView(column, LinearLayout.LayoutParams(0, -1, 1f))
         } else {
             root.addView(sidebar)
             root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            root.addView(pageBar)
             root.addView(nav)
         }
         val insetFrame = android.widget.FrameLayout(this).apply {
@@ -161,12 +172,13 @@ class ControlActivity : Activity() {
         messageField = null; mediaField = null; nameField = null; intervalField = null
         homeState = null; homeHelp = null; serviceButton = null; invite = null; castLabel = null; resultView = null; details = null
         commandButtons.clear(); content.removeAllViews()
+        pageBar.removeAllViews(); pageBar.visibility = View.GONE
         navigation.forEachIndexed { i, button ->
             button.isSelected = i == page
             val color = getColor(if (i == page) R.color.accent else R.color.ink_dim)
             button.setTextColor(color); button.compoundDrawableTintList = ColorStateList.valueOf(color)
         }
-        when (page) { 0 -> home(); 1 -> display(); 2 -> media(); 3 -> scenes(); 4 -> device(); 5 -> chat.build(content) }
+        when (page) { 0 -> home(); 1 -> display(); 2 -> media(); 3 -> scenes(); 4 -> device(); 5 -> chat.build(content, pageBar) }
         if (page != 0 && page != 5) resultArea()
         updateConnection()
         scroll.post { scroll.scrollTo(0, 0) }
