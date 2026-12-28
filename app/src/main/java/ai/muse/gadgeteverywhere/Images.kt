@@ -7,6 +7,7 @@ import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
+import androidx.annotation.RequiresApi
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
@@ -151,6 +152,7 @@ object Images {
         return BitmapDrawable(context.resources, bitmap)
     }
 
+    @RequiresApi(28)
     private fun decodeAnimated(file: File, width: Int, height: Int, maxDim: Int): Drawable =
         ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) { decoder, _, _ ->
             decoder.setTargetSampleSize(sample(width, height, maxDim))
@@ -179,16 +181,22 @@ object Images {
     fun start(drawable: Drawable?): Boolean = try {
         if (drawable != null && sources[drawable]?.intact() == false) false
         else {
-            if (Build.VERSION.SDK_INT >= 28) (drawable as? AnimatedImageDrawable)?.start()
+            if (Build.VERSION.SDK_INT >= 28) startAnimated(drawable)
             true
         }
     } catch (_: Throwable) { false }
 
     fun stop(drawable: Drawable?) {
         try {
-            if (Build.VERSION.SDK_INT >= 28) (drawable as? AnimatedImageDrawable)?.stop()
+            if (Build.VERSION.SDK_INT >= 28) stopAnimated(drawable)
         } catch (_: Throwable) { /* stopping must never crash the screen going away */ }
     }
+
+    @RequiresApi(28)
+    private fun startAnimated(drawable: Drawable?) { (drawable as? AnimatedImageDrawable)?.start() }
+
+    @RequiresApi(28)
+    private fun stopAnimated(drawable: Drawable?) { (drawable as? AnimatedImageDrawable)?.stop() }
 
     /** Stops every animation reading from [file], before the file is replaced or deleted. */
     fun stopFile(file: File) {
