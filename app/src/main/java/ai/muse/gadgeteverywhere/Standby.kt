@@ -158,11 +158,14 @@ class StandbyView(context: Context) : FrameLayout(context) {
      * not private card content, so it stays up on a locked device where the card itself is hidden.
      */
     private fun showPicture(card: LastCard.Card?) {
-        val avatar = StandbyAvatar.bytes(context)
+        val avatar = StandbyAvatar.present(context)
         val key = when {
-            avatar != null -> "avatar:${StandbyAvatar.version}"
+            avatar -> "avatar:${StandbyAvatar.version}"
             card != null && card.image.isNotEmpty() -> "card:${System.identityHashCode(card)}"
             else -> null
+        }
+        if (avatarDrawableKey != null && avatarDrawableKey != key) {   // replaced or cleared: the old one is done
+            Images.release(avatarDrawable); avatarDrawable = null; avatarDrawableKey = null
         }
         if (key == null) {
             if (pictureKey != null) { Images.stop(picture.drawable); picture.setImageDrawable(null); pictureKey = null }
@@ -170,20 +173,22 @@ class StandbyView(context: Context) : FrameLayout(context) {
             return
         }
         if (key == pictureKey) { picture.visibility = View.VISIBLE; return }
-        val ready = if (avatar != null) avatarDrawable.takeIf { avatarDrawableKey == key } else card?.drawable
-        if (ready != null) { putPicture(key, ready); return }
         picture.visibility = View.GONE
-        if (pictureLoading == key || pictureFailed == key) return
+        if (pictureFailed == key) return   // not retried until a different picture belongs there
+        val ready = if (avatar) avatarDrawable.takeIf { avatarDrawableKey == key } else card?.drawable
+        if (ready != null) { putPicture(key, ready); return }
+        if (pictureLoading == key) return
         pictureLoading = key
         Executors.newSingleThreadExecutor().execute {
             val loaded = try {
-                if (avatar != null) Images.decode(context, avatar, 384)   // shown at 120dp; smaller frames, less to crash
+                // The avatar animates straight from its stored file; a card picture through a temp file.
+                if (avatar) Images.decodeFile(context, StandbyAvatar.file(context), 384)   // shown at 120dp; smaller frames, less to crash
                 else Images.decode(context, Images.fetch(context, card!!.image, 8 * 1024 * 1024), 512)
             } catch (_: Throwable) { null }   // a bad picture is a missing picture, never a crash
             Handler(Looper.getMainLooper()).post {
                 if (pictureLoading == key) pictureLoading = null
                 if (loaded != null) {
-                    if (avatar != null) { avatarDrawable = loaded; avatarDrawableKey = key } else card?.drawable = loaded
+                    if (avatar) { avatarDrawable = loaded; avatarDrawableKey = key } else card?.drawable = loaded
                     refresh()   // puts it up if it is still the picture that belongs there
                 } else pictureFailed = key   // not retried until a different picture belongs there
             }
@@ -199,7 +204,7 @@ class StandbyView(context: Context) : FrameLayout(context) {
             // Only animate while on screen; onAttachedToWindow restarts it after a detach.
             if (isAttachedToWindow && !Images.start(drawable)) throw IllegalStateException("animation would not start")
         } catch (_: Throwable) {
-            Images.stop(drawable)
+            Images.release(drawable)   // failed for this key; its temp file, if any, goes too
             picture.setImageDrawable(null)
             picture.visibility = View.GONE
             pictureKey = null

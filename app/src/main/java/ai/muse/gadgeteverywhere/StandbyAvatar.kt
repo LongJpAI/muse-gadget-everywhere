@@ -15,22 +15,11 @@ object StandbyAvatar {
     /** Changes whenever the stored picture does, so a showing standby screen reloads it. */
     @Volatile var version = 0L
         private set
-    private var cached: ByteArray? = null
-    private var cachedVersion = -1L
 
-    private fun file(context: Context) = File(context.filesDir, "standby-avatar")
+    /** The stored picture itself; the standby screen decodes animations straight from it (see Images.decodeFile). */
+    fun file(context: Context) = File(context.filesDir, "standby-avatar")
 
     fun present(context: Context): Boolean = file(context).let { it.isFile && it.length() > 0 }
-
-    /** The stored bytes, or null. Cached in memory; the file is read again after a change or a restart. */
-    @Synchronized
-    fun bytes(context: Context): ByteArray? {
-        if (cachedVersion != version) {
-            cached = try { file(context).takeIf { it.isFile && it.length() in 1..MAX_BYTES }?.readBytes() } catch (_: Exception) { null }
-            cachedVersion = version
-        }
-        return cached
-    }
 
     /** Downloads [source] (HTTPS only), checks it is a picture, and keeps it. Worker thread: it does network I/O. */
     fun set(context: Context, source: String): JSONObject {
@@ -38,21 +27,23 @@ object StandbyAvatar {
         val data = Images.fetch(context, source, MAX_BYTES)
         require(data.isNotEmpty()) { "avatar image is empty" }
         val (width, height) = Images.bounds(data)
-        Images.decode(context, data, 512)   // proves the first frame decodes
-        val animated = Images.animated(data)   // header only; animates only if the user enabled it (see Images.decode)
+        Images.decodeStill(context, data, 512)   // proves the first frame decodes, without animating it here
+        val animated = Images.animated(data)   // header only; animates only if the user enabled it (see Images.decodeFile)
         val target = file(context)
         val staging = File(context.filesDir, "standby-avatar.new")
         staging.writeBytes(data)
+        Images.stopFile(target)   // a showing animation is reading the old file; stop it before replacing it
         check(staging.renameTo(target) || run { target.delete(); staging.renameTo(target) }) { "could not save avatar" }
-        synchronized(this) { version++; cached = data; cachedVersion = version }
+        version++
         return JSONObject().put("avatar", true).put("bytes", data.size)
             .put("width", width).put("height", height).put("animated", animated)
     }
 
     fun clear(context: Context): JSONObject {
         val had = present(context)
+        Images.stopFile(file(context))   // a showing animation is reading the file; stop it before deleting it
         file(context).delete()
-        synchronized(this) { version++; cached = null; cachedVersion = version }
+        version++
         return JSONObject().put("avatar", false).put("cleared", had)
     }
 

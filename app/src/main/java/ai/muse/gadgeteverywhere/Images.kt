@@ -8,10 +8,12 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.nio.ByteBuffer
+import java.util.Collections
+import java.util.WeakHashMap
 
 /** Card and avatar pictures: one bounded fetch and one decode. Worker thread. */
 object Images {
@@ -65,6 +67,16 @@ object Images {
     fun bounds(data: ByteArray): Pair<Int, Int> {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, options)
+        return checked(options)
+    }
+
+    private fun bounds(file: File): Pair<Int, Int> {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, options)
+        return checked(options)
+    }
+
+    private fun checked(options: BitmapFactory.Options): Pair<Int, Int> {
         require(options.outWidth in 1..16000 && options.outHeight in 1..16000) { "not an image" }
         return options.outWidth to options.outHeight
     }
@@ -76,24 +88,80 @@ object Images {
     }
 
     /**
+     * Where an animated drawable reads its frames from. AnimatedImageDrawable keeps reading the source
+     * while it plays, so the file must outlive the drawable: a temp file is deleted by [release] (or
+     * swept once its drawable is gone), and [start] refuses a file that has been replaced or removed.
+     */
+    private class Source(val file: File, val temp: Boolean) {
+        val length = file.length()
+        val modified = file.lastModified()
+        fun intact() = file.isFile && file.length() == length && file.lastModified() == modified
+    }
+
+    private val sources: MutableMap<Drawable, Source> = Collections.synchronizedMap(WeakHashMap())
+
+    /**
      * [data] as a drawable no larger than [maxDim] on a side. Animated GIF/WebP animates only when the
-     * user turned [ANIMATE] on (Android 9+): AnimatedImageDrawable crashed natively on the F-02K standby
-     * screen even with software frames and guards (58fef0d), so the default is the still first frame.
+     * user turned [ANIMATE] on (Android 9+), so the default is the still first frame: animating crashed
+     * natively on the F-02K standby screen even with software frames and guards (58fef0d). The decode
+     * goes through a file, never a ByteBuffer — on Android 9–10 the buffer source takes a JNI path that
+     * crashes on some devices, while a file source is read natively. Call [release] when the drawable
+     * is discarded for good, so its temp file goes with it.
      */
     fun decode(context: Context, data: ByteArray, maxDim: Int): Drawable {
         if (Build.VERSION.SDK_INT >= 28 && animate(context)) {
             val (width, height) = bounds(data)
-            try {
-                val source = ImageDecoder.createSource(ByteBuffer.wrap(data))
-                return ImageDecoder.decodeDrawable(source) { decoder, _, _ ->
-                    decoder.setTargetSampleSize(sample(width, height, maxDim))
-                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            // Serialised, so one decode's sweep cannot delete another's temp file before it is registered.
+            synchronized(sources) {
+                var temp: File? = null
+                try {
+                    temp = File.createTempFile("picture-", ".tmp", context.cacheDir)
+                    temp.writeBytes(data)
+                    val drawable = decodeAnimated(temp, width, height, maxDim)
+                    sources[drawable] = Source(temp, temp = true)
+                    sweep(context)
+                    return drawable
+                } catch (_: Throwable) {
+                    temp?.delete()
+                    // Fall through to the still first frame.
                 }
+            }
+        }
+        return decodeStill(context, data, maxDim)
+    }
+
+    /**
+     * The picture already stored in [file] (the standby avatar), animated under the same rules as
+     * [decode] but read from the file itself, so no temp copy is made and nothing is deleted on
+     * [release]. Whoever replaces or deletes [file] stops its animations first with [stopFile].
+     */
+    fun decodeFile(context: Context, file: File, maxDim: Int): Drawable {
+        val (width, height) = bounds(file)
+        if (Build.VERSION.SDK_INT >= 28 && animate(context)) {
+            try {
+                val drawable = decodeAnimated(file, width, height, maxDim)
+                sources[drawable] = Source(file, temp = false)
+                return drawable
             } catch (_: Throwable) {
                 // Fall through to the still first frame.
             }
         }
-        return decodeStill(context, data, maxDim)
+        val options = BitmapFactory.Options().apply { inSampleSize = sample(width, height, maxDim) }
+        val bitmap = BitmapFactory.decodeFile(file.path, options) ?: error("image decode failed")
+        return BitmapDrawable(context.resources, bitmap)
+    }
+
+    private fun decodeAnimated(file: File, width: Int, height: Int, maxDim: Int): Drawable =
+        ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) { decoder, _, _ ->
+            decoder.setTargetSampleSize(sample(width, height, maxDim))
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+
+    /** Temp files whose drawable has been garbage-collected without a [release]. */
+    private fun sweep(context: Context) {
+        val live = synchronized(sources) { sources.values.map { it.file }.toSet() }
+        context.cacheDir.listFiles { f -> f.name.startsWith("picture-") && f.name.endsWith(".tmp") }
+            ?.forEach { if (it !in live) it.delete() }
     }
 
     /** The still first frame of [data], animated or not. */
@@ -104,16 +172,36 @@ object Images {
         return BitmapDrawable(context.resources, bitmap)
     }
 
-    /** Starts [drawable] if it is an animation; false if starting failed. Stills are left alone. */
+    /**
+     * Starts [drawable] if it is an animation; false if starting failed, or if the file it reads frames
+     * from has been replaced or removed since it was decoded. Stills are left alone.
+     */
     fun start(drawable: Drawable?): Boolean = try {
-        if (Build.VERSION.SDK_INT >= 28) (drawable as? AnimatedImageDrawable)?.start()
-        true
+        if (drawable != null && sources[drawable]?.intact() == false) false
+        else {
+            if (Build.VERSION.SDK_INT >= 28) (drawable as? AnimatedImageDrawable)?.start()
+            true
+        }
     } catch (_: Throwable) { false }
 
     fun stop(drawable: Drawable?) {
         try {
             if (Build.VERSION.SDK_INT >= 28) (drawable as? AnimatedImageDrawable)?.stop()
         } catch (_: Throwable) { /* stopping must never crash the screen going away */ }
+    }
+
+    /** Stops every animation reading from [file], before the file is replaced or deleted. */
+    fun stopFile(file: File) {
+        val playing = synchronized(sources) { sources.entries.filter { it.value.file == file }.map { it.key } }
+        playing.forEach { stop(it) }
+    }
+
+    /** [drawable] is discarded for good: stop it and delete its temp file, if it has one. */
+    fun release(drawable: Drawable?) {
+        if (drawable == null) return
+        stop(drawable)
+        val source = sources.remove(drawable)
+        if (source?.temp == true) source.file.delete()
     }
 
     /** Whether [data] is an animated GIF or WebP, by header/chunk walk only — nothing is decoded. */

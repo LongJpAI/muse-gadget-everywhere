@@ -93,9 +93,9 @@ class CardPanel(
             bridge.screen = JSONObject().put("state", "hidden").put("job_id", job)
             bridge.cardGone(job)
         }
-        Images.stop(imageDrawable)
-        // The view can still be drawn until its window is detached; let GC
-        // release the current picture rather than recycling under the renderer.
+        // Stops the animation and deletes its temp file. The view can still be drawn until its window
+        // is detached, but a stopped animation only draws its current frame from memory.
+        Images.release(imageDrawable)
         imageDrawable = null
     }
 
@@ -105,14 +105,15 @@ class CardPanel(
             try {
                 val drawable = Images.decode(activity, Images.fetch(activity, imageSource, 8 * 1024 * 1024), 2048)
                 handler.post {
-                    if (!released) {
+                    if (released) Images.release(drawable)   // the card went away while the picture loaded
+                    else {
                         try {
                             view.setImageDrawable(drawable)
                             imageDrawable = drawable
                             if (!Images.start(drawable)) throw IllegalStateException("animation would not start")
                             bridge?.screen?.put("image_state", "rendered")
                         } catch (_: Throwable) {
-                            Images.stop(drawable); view.setImageDrawable(null); imageDrawable = null
+                            Images.release(drawable); view.setImageDrawable(null); imageDrawable = null
                             bridge?.screen?.put("image_state", "error")
                         }
                     }
