@@ -8,9 +8,9 @@ MODEL_NAME = "Android device"
 GUIDE = """\
 # Android device
 
-An Android TV, Chromecast, tablet or phone running Muse Gadget Everywhere, an
-app. It is not a Linux computer: there is no package manager or root, and you
-can use only the commands listed. `device.capabilities` reports this device's
+An Android TV, Chromecast, tablet or phone running Muse Gadget Everywhere.
+It is not a Linux computer: no package manager or root; use only the commands
+listed. `device.capabilities` reports this device's
 hardware, granted permissions and current settings; read it before promising
 anything that depends on them.
 
@@ -25,7 +25,7 @@ anything that depends on them.
 - `media.play` plays a URL in the app's own player. `tv.cast` uses a Cast
   receiver; find one with `cast.discover`.
 - `speech.say` speaks with the voice installed on the device.
-- These report that the request was accepted. Read `screen.status`,
+- These only report acceptance. Read `screen.status`,
   `media.status` or `speech.status` before saying that it happened. `waiting`
   means that the card comes after the alarm or call that rings now; `queued`
   means it comes after the card on the screen now.
@@ -43,11 +43,10 @@ anything that depends on them.
 - The standby screen keeps your latest card for up to 12 hours. Give a card a
   `ttl_s` if it is soon out of date; `screen.clear` removes it there too.
 - `standby.avatar.set` with an HTTPS `image` URL keeps your picture right of
-  the standby clock, stored on the device across restarts, in preference to a
-  card's picture. Register one per `status` (default `idle`), then
-  `standby.status.set` switches between them with no download; an unregistered
-  status falls back to `idle`. `standby.avatar.clear` removes one status
-  (default `idle`, `*` for all).
+  the standby clock across restarts, in preference to a card's picture.
+  Register one per `status` (default `idle`); `standby.status.set` switches
+  with no download, unregistered statuses falling back to `idle`.
+  `standby.avatar.clear` removes one status (default `idle`, `*` for all).
 
 ## People come first
 
