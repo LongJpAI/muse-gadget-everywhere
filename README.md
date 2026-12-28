@@ -55,6 +55,16 @@ To let Muse open screens while you use another app, choose **Device → Diagnost
 
 **It works on your device, or it doesn't? [Tell us](https://github.com/hypery11/muse-gadget-everywhere/issues/new?template=device_report.yml).** Every report helps the next person with the same device.
 
+## Fork features: first-time setup
+
+This fork adds a standby avatar, chat destinations, a card queue and card sounds. After installing and pairing:
+
+1. **Standby avatar** — ask Muse to register one (`standby.avatar.set`, optionally per status; switch with `standby.status.set`). For an animated GIF, also turn on **Settings → Animate pictures** (off by default; some devices crash, so try it and turn it off again if yours does). Remove it in Settings.
+2. **Chat destinations** — ask Muse to register a side chat (`chat.destination.add`); switch destinations in the bar under the chat page.
+3. **Card sound** — **Settings → Card notification sound**, with optional silent hours (for example 23:00–07:00).
+
+日本語：fork版の初期設定は、ペアリング後に Muse へ「待機画面アバターを登録して」「サイドチャットを宛先に登録して」と頼むのが基本です。GIFアニメーションは設定の「画像をアニメーション表示」をONに（既定OFF、端末により落ちる場合あり）。カード通知音とサイレント時間も設定画面で切り替えます。アバターの削除も設定画面からできます。
+
 ## Build on it
 
 Kotlin looks after the Android hardware and lifecycle. Python checks commands and runs scenes and integrations. The [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk), unmodified, does the pairing and the connection. Muse, the buttons in the app and your scenes all use the same commands, and you can [add your own](docs/FEATURES.md#workspace-diagnostics-and-trusted-developer-mode).

@@ -539,6 +539,7 @@
     <string name="standby_avatar_registered">待機画面のアバター：%1$s（表示中：%2$s）</string>
     <string name="standby_avatar_none">待機画面のアバター：なし</string>
     <string name="standby_avatar_clear">待機画面のアバターを削除</string>
+    <string name="fork_setup_help">fork版機能の初期設定：\n・待機画面アバター：Museに登録を頼んでください（standby.avatar.set）。GIFの場合は下の「画像をアニメーション表示」もONに。\n・チャット宛先：Museにサイドチャットの登録を頼み、チャット画面下のバーで切り替えます。\n・カード通知音：下でONに。サイレント時間で夜間は鳴らさないようにできます。</string>
     <string name="animate_pictures">画像をアニメーション表示（端末により落ちる場合あり）</string>
     <string name="card_sound_default">カードの通知音</string>
     <string name="card_sound_silent">カード通知音のサイレント時間</string>

@@ -141,6 +141,9 @@ class SettingsActivity : Activity() {
         }
         avatarClear.setOnClickListener { StandbyAvatar.clear(this@SettingsActivity, "*"); showAvatar() }
         group.addView(avatarLine); group.addView(avatarClear); showAvatar()
+        group.addView(Ui.bodyText(this, 14f).apply {
+            tag = "fork_setup_help"; text = getString(R.string.fork_setup_help); setPadding(0, 18, 0, 0)
+        })
         toggle(Images.ANIMATE, R.string.animate_pictures)
         toggle(DeviceBridge.CARD_SOUND_DEFAULT, R.string.card_sound_default)
         toggle(DeviceBridge.CARD_SOUND_SILENT, R.string.card_sound_silent)
