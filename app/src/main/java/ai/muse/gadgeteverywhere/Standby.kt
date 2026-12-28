@@ -138,7 +138,8 @@ class StandbyView(context: Context) : FrameLayout(context) {
             val time = DateUtils.formatDateTime(context, it.at, DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY)
             context.getString(R.string.standby_next, listOf(time, if (locked) "" else it.label).filter { part -> part.isNotEmpty() }.joinToString(" · "))
         })
-        set(connection, context.getString(GadgetService.stateLabel(DeviceBridge.current?.connection?.optString("state") ?: GadgetService.lastState)))
+        val state = DeviceBridge.current?.connection?.optString("state") ?: GadgetService.lastState
+        set(connection, context.getString(GadgetService.stateLabel(state)))
         set(microphone, when {
             CallSession.isLive() -> context.getString(R.string.standby_call)
             WakeWord.sign() == WakeWord.Sign.LISTENING -> context.getString(R.string.wake_listening)
@@ -149,16 +150,18 @@ class StandbyView(context: Context) : FrameLayout(context) {
         set(title, card?.title); set(body, card?.text)
         val waiting = if (locked) 0 else DeviceBridge.current?.waitingCount() ?: 0
         set(queue, if (waiting > 0) context.getString(R.string.standby_queue, waiting) else null)
-        showPicture(card)
+        showPicture(card, state == "connected")
         place()
     }
 
     /**
      * The saved avatar if there is one, else the latest card's picture. The avatar is Muse's own picture,
-     * not private card content, so it stays up on a locked device where the card itself is hidden.
+     * not private card content, so it stays up on a locked device where the card itself is hidden. It is
+     * hidden while Muse is not connected, so its absence says so at a glance; a card picture still shows.
+     * Hiding goes through the key change below, which stops (and releases) the avatar animation.
      */
-    private fun showPicture(card: LastCard.Card?) {
-        val avatarStatus = StandbyAvatar.showingStatus(context)   // current status, else idle, else none
+    private fun showPicture(card: LastCard.Card?, connected: Boolean) {
+        val avatarStatus = if (connected) StandbyAvatar.showingStatus(context) else null   // current status, else idle, else none
         val avatar = avatarStatus != null
         val key = when {
             avatar -> "avatar:$avatarStatus:${StandbyAvatar.version}"
