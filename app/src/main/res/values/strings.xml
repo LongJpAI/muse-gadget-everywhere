@@ -705,7 +705,7 @@
     <string name="standby_open">Standby screen</string>
     <!-- A switch in Settings. -->
     <string name="standby_no_card">Don\'t keep Muse\'s last card on the standby screen</string>
-    <string name="standby_avatar_set">Standby avatar: set</string>
+    <string name="standby_avatar_registered">Standby avatars: %1$s (showing: %2$s)</string>
     <string name="standby_avatar_none">Standby avatar: none</string>
     <string name="standby_avatar_clear">Remove standby avatar</string>
     <!-- A switch in Settings: cards play the notification sound unless a card asks for silence. -->

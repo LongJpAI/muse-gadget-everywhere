@@ -536,7 +536,7 @@
     <string name="standby_call">Muse と通話中：マイクはオンです</string>
     <string name="standby_open">待機画面</string>
     <string name="standby_no_card">Muse の最後のカードを待機画面に残さない</string>
-    <string name="standby_avatar_set">待機画面のアバター：設定済み</string>
+    <string name="standby_avatar_registered">待機画面のアバター：%1$s（表示中：%2$s）</string>
     <string name="standby_avatar_none">待機画面のアバター：なし</string>
     <string name="standby_avatar_clear">待機画面のアバターを削除</string>
     <string name="animate_pictures">画像をアニメーション表示（端末により落ちる場合あり）</string>

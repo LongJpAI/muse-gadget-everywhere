@@ -536,7 +536,7 @@
     <string name="standby_call">正在與 Muse 通話：麥克風已開啟</string>
     <string name="standby_open">待機畫面</string>
     <string name="standby_no_card">不要在待機畫面保留 Muse 的最後一張卡片</string>
-    <string name="standby_avatar_set">待機畫面頭像：已設定</string>
+    <string name="standby_avatar_registered">待機畫面頭像：%1$s（顯示中：%2$s）</string>
     <string name="standby_avatar_none">待機畫面頭像：無</string>
     <string name="standby_avatar_clear">移除待機畫面頭像</string>
     <string name="animate_pictures">動畫顯示圖片（部分裝置可能當機）</string>

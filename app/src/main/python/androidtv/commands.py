@@ -42,9 +42,20 @@ SPECS = {
     "standby.avatar.set": spec("Keep this picture as Muse's avatar on the standby screen, right of the clock, "
                                "in preference to the latest card's picture. It is downloaded once and stored on the "
                                "device, so it survives restarts and the URL expiring. Animated GIF/WebP is shown as "
-                               "its still first frame. Maximum 4 MiB.",
-                               {"image": field("string", "HTTPS image URL.")}, timeout=60000),
-    "standby.avatar.clear": spec("Remove the standby avatar; the latest card's picture shows there again."),
+                               "its still first frame unless Animate pictures is on in Settings. Maximum 4 MiB. "
+                               "Register one picture per status, then switch with standby.status.set.",
+                               {"image": field("string", "HTTPS image URL.")},
+                               {"status": field("string", "Status this picture is for, [a-z0-9_-]{1,32}; "
+                                                "default idle.")}, timeout=60000),
+    "standby.avatar.clear": spec("Remove a standby avatar picture; with none left, the latest card's picture "
+                                 "shows there again. Omit status for idle, or pass * for every status.",
+                                 optional={"status": field("string", "Status to remove, or * for all.")}),
+    "standby.status.set": spec("Switch the standby avatar to this status's registered picture, on the device "
+                               "with no download. An unregistered status falls back to idle; the reply says "
+                               "what is showing and whether it fell back.",
+                               {"status": field("string", "Status name, [a-z0-9_-]{1,32}, e.g. idle or working.")}),
+    "standby.status.get": spec("Read the current standby status, which status's picture is showing, and the "
+                               "registered statuses."),
     "media.play": spec("Play audio/video on this Android device without needing a Cast receiver. Returns a job and observed player state.",
                        {"url": URL}, {"title": TEXT, "mime": TEXT,
                                       "queue": field("array", "Additional media URL strings, max 50."),

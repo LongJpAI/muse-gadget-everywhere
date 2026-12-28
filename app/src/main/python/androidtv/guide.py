@@ -44,7 +44,10 @@ anything that depends on them.
   `ttl_s` if it is soon out of date; `screen.clear` removes it there too.
 - `standby.avatar.set` with an HTTPS `image` URL keeps your picture right of
   the standby clock, stored on the device across restarts, in preference to a
-  card's picture. `standby.avatar.clear` removes it.
+  card's picture. Register one per `status` (default `idle`), then
+  `standby.status.set` switches between them with no download; an unregistered
+  status falls back to `idle`. `standby.avatar.clear` removes one status
+  (default `idle`, `*` for all).
 
 ## People come first
 

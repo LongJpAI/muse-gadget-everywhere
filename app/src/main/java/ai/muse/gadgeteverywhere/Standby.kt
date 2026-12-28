@@ -158,9 +158,10 @@ class StandbyView(context: Context) : FrameLayout(context) {
      * not private card content, so it stays up on a locked device where the card itself is hidden.
      */
     private fun showPicture(card: LastCard.Card?) {
-        val avatar = StandbyAvatar.present(context)
+        val avatarStatus = StandbyAvatar.showingStatus(context)   // current status, else idle, else none
+        val avatar = avatarStatus != null
         val key = when {
-            avatar -> "avatar:${StandbyAvatar.version}"
+            avatar -> "avatar:$avatarStatus:${StandbyAvatar.version}"
             card != null && card.image.isNotEmpty() -> "card:${System.identityHashCode(card)}"
             else -> null
         }
@@ -182,7 +183,7 @@ class StandbyView(context: Context) : FrameLayout(context) {
         Executors.newSingleThreadExecutor().execute {
             val loaded = try {
                 // The avatar animates straight from its stored file; a card picture through a temp file.
-                if (avatar) Images.decodeFile(context, StandbyAvatar.file(context), 384)   // shown at 120dp; smaller frames, less to crash
+                if (avatar) Images.decodeFile(context, StandbyAvatar.file(context, avatarStatus!!), 384)   // shown at 120dp; smaller frames, less to crash
                 else Images.decode(context, Images.fetch(context, card!!.image, 8 * 1024 * 1024), 512)
             } catch (_: Throwable) { null }   // a bad picture is a missing picture, never a crash
             Handler(Looper.getMainLooper()).post {

@@ -133,11 +133,13 @@ class SettingsActivity : Activity() {
         val avatarLine = Ui.bodyText(this, 15f).apply { tag = "standby_avatar_status"; setPadding(0, 18, 0, 0) }
         val avatarClear = Ui.secondaryButton(this, getString(R.string.standby_avatar_clear)).apply { tag = "standby_avatar_clear" }
         fun showAvatar() {
-            val present = StandbyAvatar.present(this@SettingsActivity)
-            avatarLine.text = getString(if (present) R.string.standby_avatar_set else R.string.standby_avatar_none)
-            avatarClear.visibility = if (present) View.VISIBLE else View.GONE
+            val registered = StandbyAvatar.registered(this@SettingsActivity)
+            avatarLine.text = if (registered.isEmpty()) getString(R.string.standby_avatar_none)
+                else getString(R.string.standby_avatar_registered, registered.joinToString(", "),
+                    StandbyAvatar.showingStatus(this@SettingsActivity) ?: StandbyAvatar.currentStatus(this@SettingsActivity))
+            avatarClear.visibility = if (registered.isEmpty()) View.GONE else View.VISIBLE
         }
-        avatarClear.setOnClickListener { StandbyAvatar.clear(this@SettingsActivity); showAvatar() }
+        avatarClear.setOnClickListener { StandbyAvatar.clear(this@SettingsActivity, "*"); showAvatar() }
         group.addView(avatarLine); group.addView(avatarClear); showAvatar()
         toggle(Images.ANIMATE, R.string.animate_pictures)
         toggle(DeviceBridge.CARD_SOUND_DEFAULT, R.string.card_sound_default)

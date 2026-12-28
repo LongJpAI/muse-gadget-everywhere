@@ -274,7 +274,8 @@ class DeviceBridge(context: Context) {
         val payload = when (command) {
             "cast.discover" -> CastDiscovery.discover(app)
             // On the caller's worker: it downloads the picture before keeping it.
-            "standby.avatar.set" -> StandbyAvatar.set(app, params.getString("image"))
+            "standby.avatar.set" -> StandbyAvatar.set(app, params.getString("image"),
+                if (params.isNull("status")) StandbyAvatar.IDLE else params.getString("status"))
             "vision.analyze" -> vision(params)
             // On the caller's worker: the Hey Muse row loads a library the first time.
             "call.request" -> {
@@ -361,7 +362,9 @@ class DeviceBridge(context: Context) {
             museScreen.get()?.closeMuseScreen(); screen = JSONObject().put("state", "hidden"); screen
         }
         "screen.status" -> JSONObject(screen.toString()).put("queue", cardQueue.size).put("waiting", heldCard != null)
-        "standby.avatar.clear" -> StandbyAvatar.clear(app)
+        "standby.avatar.clear" -> StandbyAvatar.clear(app, if (params.isNull("status")) null else params.getString("status"))
+        "standby.status.set" -> StandbyAvatar.setStatus(app, params.getString("status"))
+        "standby.status.get" -> StandbyAvatar.described(app)
         "media.play" -> {
             quiet()
             require(canPresent()) { "Open the app or grant overlay access to show the player" }
