@@ -36,7 +36,7 @@ class DeviceBridge(context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val tv = TvControl(app)
     private val events = ConcurrentLinkedQueue<JSONObject>()
-    val media = NativeMedia(app) { type, data -> emit(type, data) }
+    val media = NativeMedia(app, { type, data -> emit(type, data) }) { job -> mediaEnded(job) }
     private val sensors = SensorHub(app) { type, data -> emit(type, data) }
     @Volatile var connection = JSONObject().put("state", "starting")
         private set
@@ -54,6 +54,8 @@ class DeviceBridge(context: Context) {
     private class QueuedCard(val request: JSONObject, val until: Long)
     /** The last card's sound, kept while it plays so it is not cut off; a new card replaces it. */
     private var cardRingtone: Ringtone? = null
+    /** Closing the player screen after playback ended, unless something takes its place first. */
+    private var mediaClose: Runnable? = null
     private val ringChanged: () -> Unit = { showHeld() }
 
     init { current = this; Alarms.tellMissed(app) }
@@ -66,6 +68,8 @@ class DeviceBridge(context: Context) {
         const val CARD_SOUND_SILENT_START = "card_sound_silent_start"
         const val CARD_SOUND_SILENT_END = "card_sound_silent_end"
         private const val QUEUE_MAX = 10
+        /** A beat at the end of playback before the player screen gives way to standby. */
+        private const val MEDIA_CLOSE_MS = 1000L
         private const val RINGING = "An alarm or a call is ringing on this device. Try again when that is over."
         private val COMPONENT = Regex("([A-Za-z0-9_.]{1,256})/(\\.?[A-Za-z0-9_.$]{1,256})")
         // The bridge holds only application context and is cleared on service stop.
@@ -197,6 +201,29 @@ class DeviceBridge(context: Context) {
 
     /** The player that replaced a card went away, so waiting cards may come now. */
     fun mediaGone() { main.post { advanceQueue() } }
+
+    /** Playback ended by itself: the player screen closes back to standby, so a readout leaves nothing up. */
+    private fun mediaEnded(jobId: String) = closeMediaSoon(jobId)
+
+    /** The player screen appeared (or was rebuilt) after playback had already ended: same close. */
+    fun mediaShown(jobId: String) { if (media.ended(jobId)) closeMediaSoon(jobId) }
+
+    /**
+     * Closes the player screen a beat after the end, re-reading everything then: pausing or seeking back in
+     * that beat, a new play, or a card taking the screen all keep it up. Closing runs through [mediaGone],
+     * so waiting cards still come next.
+     */
+    private fun closeMediaSoon(jobId: String) {
+        mediaClose?.let { main.removeCallbacks(it) }
+        val close = Runnable {
+            mediaClose = null
+            if (!closed && media.ended(jobId) &&
+                screen.optString("mode") == "media" && screen.optString("job_id") == jobId)
+                museScreen.get()?.closeMuseScreen()
+        }
+        mediaClose = close
+        main.postDelayed(close, MEDIA_CLOSE_MS)
+    }
 
     /** After the ringing, or after the call if that is how it ended: only a TV's call screen shows a card itself. */
     private fun showHeld() {
@@ -519,6 +546,7 @@ class DeviceBridge(context: Context) {
 
     fun close() {
         closed = true
+        mediaClose?.let { main.removeCallbacks(it) }; mediaClose = null
         hold(null); cardQueue.clear(); currentCard = null
         museScreen.get()?.closeMuseScreen()
         media.close()

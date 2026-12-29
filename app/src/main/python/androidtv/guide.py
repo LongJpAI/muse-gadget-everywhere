@@ -22,8 +22,9 @@ anything that depends on them.
   (state `queued`, at most 10 waiting) and appears when that card goes.
   With `sound: true` the device's notification sound plays once as the card
   is shown, not when it queues.
-- `media.play` plays a URL in the app's own player. `tv.cast` uses a Cast
-  receiver; find one with `cast.discover`.
+- `media.play` plays a URL in the app's own player; its screen closes back
+  to standby when playback ends. `tv.cast` uses a Cast receiver; find one
+  with `cast.discover`.
 - `speech.say` speaks with the voice installed on the device.
 - These only report acceptance. Read `screen.status`,
   `media.status` or `speech.status` before saying that it happened. `waiting`

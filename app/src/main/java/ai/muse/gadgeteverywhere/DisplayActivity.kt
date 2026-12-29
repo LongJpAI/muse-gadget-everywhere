@@ -40,6 +40,7 @@ class DisplayActivity : Activity(), MuseScreen {
             playerView = PlayerView(this).apply { player = bridge.media.player; useController = true }
             setContentView(playerView)
             bridge.screen = JSONObject().put("state", "rendered").put("mode", "media").put("job_id", job)
+            bridge.mediaShown(job)   // a short play can end before this screen is even up
             return
         }
         window.setBackgroundDrawableResource(R.color.bg)

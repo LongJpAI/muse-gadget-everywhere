@@ -21,7 +21,12 @@ import java.util.UUID
 
 /** Main-looper-owned playback and speech, with observable asynchronous jobs. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-class NativeMedia(private val context: Context, private val emit: (String, JSONObject) -> Unit) {
+class NativeMedia(
+    private val context: Context,
+    private val emit: (String, JSONObject) -> Unit,
+    /** Playback ran out on its own: the whole queue ended while it meant to play. Carries the job. */
+    private val onEnded: (String) -> Unit = {},
+) {
     val player: ExoPlayer = ExoPlayer.Builder(context).build().apply {
         setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
         setHandleAudioBecomingNoisy(true)
@@ -74,7 +79,12 @@ class NativeMedia(private val context: Context, private val emit: (String, JSONO
     init {
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_ENDED) emit("media.ended", status())
+                if (state == Player.STATE_ENDED) {
+                    emit("media.ended", status())
+                    // STATE_ENDED is the end of the whole queue, never a step between queued items
+                    // (repeat is never turned on). Paused at the end is the user's doing, not a finish.
+                    if (player.playWhenReady) onEnded(mediaJob)
+                }
                 GadgetService.playbackActive(player.playWhenReady && state != Player.STATE_ENDED && state != Player.STATE_IDLE)
                 mediaChanged()
             }
@@ -176,6 +186,10 @@ class NativeMedia(private val context: Context, private val emit: (String, JSONO
         }
         return status()
     }
+
+    /** This job is still the one loaded, it ended, and it still means to play (not paused at the end, not seeked back). */
+    fun ended(job: String): Boolean =
+        job.isNotEmpty() && mediaJob == job && player.playbackState == Player.STATE_ENDED && player.playWhenReady
 
     fun status(): JSONObject = JSONObject().put("job_id", mediaJob)
         .put("state", when {
