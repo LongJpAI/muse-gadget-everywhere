@@ -223,6 +223,36 @@ def history(limit: int = 20, session_id: str | None = None) -> dict:
     return {"ok": True, "messages": parse_history(reply.get("response"))}
 
 
+PROBE_BODY_CHARS = 500
+PROBE_PATH_MAX = 512
+INVALID_PROBE_PATH = "The path must start with / and name no host"
+
+
+def probe(path: str) -> dict:
+    """One GET on the live session, for the Settings API probe: whether an
+    undocumented route exists is only knowable by asking from the device.
+    Read-only by construction (GET only, no body), and only the status and
+    the first ``PROBE_BODY_CHARS`` of the reply come back, for the screen."""
+    if (not isinstance(path, str) or not path.startswith("/") or path.startswith("//")
+            or len(path) > PROBE_PATH_MAX or "://" in path or "\\" in path
+            or any(ord(c) <= 0x20 or ord(c) == 0x7F for c in path)):
+        return {"ok": False, "status": 0, "error": INVALID_PROBE_PATH}
+
+    async def call(session):
+        # As in history, the /api/gadget/ routes live on the gadget service.
+        extra = {"service": "gadget"} if path.startswith("/api/gadget/") else {}
+        return await session.request("GET", path, headers=session._http_headers(), **extra)
+
+    try:
+        reply = service.with_session(call, 30)
+    except (ConnectionError, TimeoutError) as exc:
+        return {"ok": False, "status": 0, "error": str(exc) or NOT_CONNECTED}
+    body = reply.get("response")
+    text = body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)
+    return {"ok": bool(reply.get("ok")), "status": reply.get("status", 0),
+            "body": text[:PROBE_BODY_CHARS]}
+
+
 def _safe_name(name: str) -> str:
     base = re.split(r"[\\/]", name or "")[-1]
     base = re.sub(r"[^A-Za-z0-9._-]", "_", base).lstrip(".")
@@ -309,6 +339,10 @@ def image_payload_json(data: bytes, mime: str, filename: str) -> str:
 
 def history_json(limit: int = 20, session_id: str | None = None) -> str:
     return json.dumps(history(int(limit), session_id or None))
+
+
+def probe_json(path: str) -> str:
+    return json.dumps(probe(path))
 
 
 def upload_json(name: str, data: bytes, mime: str, overwrite: bool = False) -> str:

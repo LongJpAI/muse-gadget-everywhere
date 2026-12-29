@@ -175,6 +175,41 @@ class SettingsActivity : Activity() {
         toggles.getValue("automation_api").setOnCheckedChangeListener { _, on ->
             if (on && automationKey.isEmpty()) newKey()
         }
+        // The API probe is not in the form either: it asks Muse one GET at once and shows the start of the answer.
+        section(R.string.settings_api_probe, R.string.settings_api_probe_help)
+        val probePath = Ui.field(this, getString(R.string.api_probe_path),
+            type = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI).apply {
+            tag = "api_probe_path"
+            setTextColor(getColor(R.color.ink))
+            setHintTextColor(getColor(R.color.ink_dim))
+            if (android.os.Build.VERSION.SDK_INT >= 26) importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        }
+        val probeResult = Ui.bodyText(this, 14f).apply {
+            tag = "api_probe_result"; setTextIsSelectable(true); setPadding(0, 12, 0, 0)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        val probeGet = Ui.secondaryButton(this, getString(R.string.api_probe_get)).apply { tag = "api_probe_get" }
+        probeGet.setOnClickListener {
+            val path = probePath.text.toString().trim()
+            probeGet.isEnabled = false
+            probeResult.text = getString(R.string.api_probe_running)
+            ChatClient.probe(this, path) { result ->
+                if (isFinishing || isDestroyed) return@probe
+                probeGet.isEnabled = true
+                val error = result.optString("error")
+                probeResult.text = if (error.isNotEmpty()) ErrorText.safe(this, error)
+                    else getString(R.string.api_probe_result, result.optInt("status"), result.optString("body"))
+            }
+        }
+        group.addView(probePath)
+        for (preset in listOf("/chat/list", "/api/gadget/chat/list", "/chat/sessions", "/api/gadget/chats")) {
+            group.addView(Ui.secondaryButton(this, preset).apply {
+                tag = "api_probe_preset"
+                setOnClickListener { probePath.setText(preset) }
+            })
+        }
+        group.addView(probeGet)
+        group.addView(probeResult)
         content.addView(Ui.secondaryButton(this, getString(R.string.licenses_row)).apply {
             tag = "open_licenses"
             // A separate screen on top: this form, with anything typed and not yet saved, stays as it is underneath.

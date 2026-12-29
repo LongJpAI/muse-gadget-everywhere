@@ -16,6 +16,9 @@ interface ChatSender {
     fun history(limit: Int): JSONObject
     /** As [history], for a side chat's session; the default keeps test stand-ins main-only. */
     fun history(limit: Int, sessionId: String?): JSONObject = history(limit)
+    /** One GET for the Settings API probe; the default keeps test stand-ins from reaching a real Muse. */
+    fun probe(path: String): JSONObject =
+        JSONObject().put("ok", false).put("status", 0).put("error", "Not connected to Muse")
 }
 
 /** What the live subscription reports. Called on the subscription's own thread; never log what it carries. */
@@ -70,6 +73,9 @@ object ChatClient {
         override fun history(limit: Int, sessionId: String?): JSONObject = try {
             JSONObject(chat().callAttr("history_json", limit, sessionId).toString())
         } catch (e: Exception) { failure(e).put("status", 0).put("messages", JSONArray()) }
+        override fun probe(path: String): JSONObject = try {
+            JSONObject(chat().callAttr("probe_json", path).toString())
+        } catch (e: Exception) { failure(e).put("status", 0) }
     }
 
     /** Subscribes through Python's live_chat, and only while the service is connected. Device tests replace [ChatModel.subscriber]. */
@@ -129,6 +135,9 @@ object ChatClient {
         background(context, done) { it.history(20, sessionId) }
     fun upload(context: Context, name: String, bytes: ByteArray, mime: String, done: (JSONObject) -> Unit) =
         background(context, done) { it.upload(name, bytes, mime) }
+    /** The Settings API probe: one GET, answered with its status and the start of its body. */
+    fun probe(context: Context, path: String, done: (JSONObject) -> Unit) =
+        background(context, done) { it.probe(path) }
 }
 
 /**
@@ -154,6 +163,7 @@ object ErrorText {
         "files must be 8 MiB or less" to R.string.error_file_too_large,
         "A file with this name is already in Muse's files" to R.string.error_file_exists,
         "History isn't available to this device" to R.string.error_history_unavailable,
+        "The path must start with / and name no host" to R.string.error_probe_path,
         "A call is already in progress" to R.string.error_call_in_progress,
         "Couldn't find your Muse's computer; pair again if this keeps happening" to R.string.error_no_computer,
         "Muse didn't pick up in time" to R.string.error_no_pickup,

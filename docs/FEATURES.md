@@ -211,4 +211,6 @@ Home actions report accepted/changed states; physical completion depends on the 
 
 `device.health` reads available system health. `device.status` shows the connection, event delivery states and recent command outcomes. Failed event delivery records a short HTTP status or exception class in `last_error`, without storing the server response body. Events target a stable UUID side-chat per device. The bounded command audit stores names, success flags and durations, not command parameters or output. Event bodies may contain transcript or configured home state, so treat them as user data.
 
+**Settings → API probe (developer)** sends one GET on the paired session and shows the status and the first 500 characters of the reply on that screen only, for checking whether an undocumented route (such as a side-chat list) exists; preset buttons fill in candidate paths. It is read-only by construction: GET only, and the path must start with `/` and name no host.
+
 `system.run` is absent from the normal command catalog. **Trusted developer mode** is a local opt-in with an explanation: a shell runs under the app UID and can read app credentials. It is not sandboxed away from those credentials. Its output and execution time are bounded. Keep the mode off for normal household use.

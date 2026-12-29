@@ -716,6 +716,13 @@
     <string name="card_sound_silent_start">Silent from (HH:MM)</string>
     <string name="card_sound_silent_end">Silent until (HH:MM)</string>
     <string name="invalid_time">Times must be HH:MM (00:00–23:59).</string>
+    <!-- The API probe section in Settings, for developers checking whether a route exists. -->
+    <string name="settings_api_probe">API probe (developer)</string>
+    <string name="settings_api_probe_help">Ask Muse one GET and see the status and the start of the reply. Read-only; the result stays on this screen.</string>
+    <string name="api_probe_path">Path, e.g. /chat/list</string>
+    <string name="api_probe_get">GET</string>
+    <string name="api_probe_running">Asking…</string>
+    <string name="api_probe_result">HTTP %1$d\n%2$s</string>
 
     <!-- SelfTest, run from the report screen: the sentence it speaks, the test card, and the camera preview without access. -->
     <string name="selftest_sentence">This is a test of the speaker.</string>
@@ -860,6 +867,7 @@
     <string name="error_file_too_large">files must be 8 MiB or less</string>
     <string name="error_file_exists">A file with this name is already in Muse\'s files</string>
     <string name="error_history_unavailable">History isn\'t available to this device</string>
+    <string name="error_probe_path">The path must start with / and name no host</string>
     <string name="error_call_in_progress">A call is already in progress</string>
     <string name="error_no_computer">Couldn\'t find your Muse\'s computer; pair again if this keeps happening</string>
     <string name="error_no_pickup">Muse didn\'t pick up in time</string>

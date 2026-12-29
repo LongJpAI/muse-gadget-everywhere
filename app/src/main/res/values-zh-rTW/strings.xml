@@ -546,6 +546,12 @@
     <string name="card_sound_silent_start">靜音開始（HH:MM）</string>
     <string name="card_sound_silent_end">靜音結束（HH:MM）</string>
     <string name="invalid_time">時間必須為 HH:MM（00:00–23:59）。</string>
+    <string name="settings_api_probe">API 探測（開發者）</string>
+    <string name="settings_api_probe_help">向 Muse 發送一次 GET，顯示狀態碼與回應開頭。僅供讀取，結果只顯示在這個畫面。</string>
+    <string name="api_probe_path">路徑（例：/chat/list）</string>
+    <string name="api_probe_get">GET</string>
+    <string name="api_probe_running">查詢中…</string>
+    <string name="api_probe_result">HTTP %1$d\n%2$s</string>
 
     <!-- SelfTest -->
     <string name="selftest_sentence">這是喇叭測試。</string>
@@ -658,6 +664,7 @@
     <string name="error_file_too_large">檔案大小必須在 8 MiB 以內</string>
     <string name="error_file_exists">Muse 檔案中已經有同名的檔案</string>
     <string name="error_history_unavailable">這台裝置無法取得聊天紀錄</string>
+    <string name="error_probe_path">路徑必須以 / 開頭，且不得包含主機名稱</string>
     <string name="error_call_in_progress">已經有通話正在進行</string>
     <string name="error_no_computer">找不到你的 Muse 所在的電腦；如果一直發生，請重新配對</string>
     <string name="error_no_pickup">Muse 沒有及時接聽</string>

@@ -172,6 +172,34 @@ def test_history_when_not_connected(monkeypatch):
     assert out["ok"] is False and out["error"] == "Not connected to Muse"
 
 
+def test_probe_gets_the_path_and_truncates_the_body(monkeypatch):
+    s = FakeSession({"ok": True, "status": 200, "response": {"chats": ["x" * 600]}})
+    patch_session(monkeypatch, s)
+    out = chat.probe("/chat/list")
+    assert out["ok"] is True and out["status"] == 200
+    assert len(out["body"]) == chat.PROBE_BODY_CHARS
+    assert s.calls[0][:2] == ("GET", "/chat/list")
+    assert "service" not in s.calls[0][3]
+
+
+def test_probe_uses_the_gadget_service_for_gadget_routes(monkeypatch):
+    s = FakeSession({"ok": False, "status": 404, "response": "nope"})
+    patch_session(monkeypatch, s)
+    out = chat.probe("/api/gadget/chat/list")
+    assert out == {"ok": False, "status": 404, "body": "nope"}
+    assert s.calls[0][3].get("service") == "gadget"
+
+
+def test_probe_refuses_anything_but_a_plain_path(monkeypatch):
+    s = FakeSession({"ok": True, "status": 200, "response": {}})
+    patch_session(monkeypatch, s)
+    for bad in ("", "chat/list", "//evil.example/chat", "https://evil.example/chat",
+                "/chat list", "/chat\\list", "/" + "x" * chat.PROBE_PATH_MAX):
+        out = chat.probe(bad)
+        assert out == {"ok": False, "status": 0, "error": chat.INVALID_PROBE_PATH}, bad
+    assert s.calls == []
+
+
 def test_upload_sanitizes_the_name(monkeypatch):
     s = FakeSession({"ok": True, "status": 200, "response": {}})
     patch_session(monkeypatch, s)

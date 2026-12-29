@@ -546,6 +546,12 @@
     <string name="card_sound_silent_start">サイレント開始（HH:MM）</string>
     <string name="card_sound_silent_end">サイレント終了（HH:MM）</string>
     <string name="invalid_time">時刻は HH:MM（00:00～23:59）で入力してください。</string>
+    <string name="settings_api_probe">APIプローブ（開発者向け）</string>
+    <string name="settings_api_probe_help">MuseにGETを1回送り、ステータスと応答の先頭を表示します。読み取りのみで、結果はこの画面だけに表示されます。</string>
+    <string name="api_probe_path">パス（例：/chat/list）</string>
+    <string name="api_probe_get">GET</string>
+    <string name="api_probe_running">問い合わせ中…</string>
+    <string name="api_probe_result">HTTP %1$d\n%2$s</string>
 
     <!-- SelfTest -->
     <string name="selftest_sentence">これはスピーカーのテストです。</string>
@@ -658,6 +664,7 @@
     <string name="error_file_too_large">ファイルは 8 MiB 以下にしてください</string>
     <string name="error_file_exists">同じ名前のファイルがすでに Muse のファイルにあります</string>
     <string name="error_history_unavailable">このデバイスでは履歴を取得できません</string>
+    <string name="error_probe_path">パスは / で始まり、ホスト名を含めないでください</string>
     <string name="error_call_in_progress">すでに通話中です</string>
     <string name="error_no_computer">Muse のコンピューターが見つかりませんでした。繰り返し発生する場合は、もう一度ペア設定してください</string>
     <string name="error_no_pickup">Muse が時間内に応答しませんでした</string>
