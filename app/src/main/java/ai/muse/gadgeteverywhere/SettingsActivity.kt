@@ -101,11 +101,11 @@ class SettingsActivity : Activity() {
         }
         // This app uses a platform theme; SwitchCompat lacks required text/style attributes.
         @android.annotation.SuppressLint("UseSwitchCompatOrMaterialCode")
-        fun toggle(key: String, label: Int) {
+        fun toggle(key: String, label: Int, default: Boolean = false) {
             val control = Switch(this).apply {
                 text = getString(label)
                 setTextColor(getColor(R.color.ink))
-                isChecked = config.optBoolean(key, false)
+                isChecked = config.optBoolean(key, default)
                 setPadding(0, 18, 0, 18)
             }
             control.tag = key
@@ -155,7 +155,7 @@ class SettingsActivity : Activity() {
         group.addView(Ui.bodyText(this, 14f).apply {
             tag = "fork_setup_help"; text = getString(R.string.fork_setup_help); setPadding(0, 18, 0, 0)
         })
-        toggle(Images.ANIMATE, R.string.animate_pictures)
+        toggle(Images.ANIMATE, R.string.animate_pictures, default = true)
         toggle(DeviceBridge.CARD_SOUND_DEFAULT, R.string.card_sound_default)
         toggle(DeviceBridge.CARD_SOUND_SILENT, R.string.card_sound_silent)
         field(DeviceBridge.CARD_SOUND_SILENT_START, R.string.card_sound_silent_start, fallback = "23:00")

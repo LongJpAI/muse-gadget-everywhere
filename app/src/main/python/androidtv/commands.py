@@ -42,7 +42,7 @@ SPECS = {
     "standby.avatar.set": spec("Keep this picture as Muse's avatar on the standby screen, right of the clock, "
                                "in preference to the latest card's picture. It is downloaded once and stored on the "
                                "device, so it survives restarts and the URL expiring. Animated GIF/WebP is shown as "
-                               "its still first frame unless Animate pictures is on in Settings. Maximum 4 MiB. "
+                               "its still first frame if Animate pictures is turned off in Settings (on by default, Android 9+). Maximum 4 MiB. "
                                "Register one picture per status, then switch with standby.status.set.",
                                {"image": field("string", "HTTPS image URL.")},
                                {"status": field("string", "Status this picture is for, [a-z0-9_-]{1,32}; "

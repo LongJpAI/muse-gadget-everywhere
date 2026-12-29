@@ -18,10 +18,10 @@ import java.util.WeakHashMap
 
 /** Card and avatar pictures: one bounded fetch and one decode. Worker thread. */
 object Images {
-    /** Settings key: animate GIF/WebP pictures. Off by default; some devices crash animating (F-02K). */
+    /** Settings key: animate GIF/WebP pictures (Android 9+). On by default; turn it off for stills. */
     const val ANIMATE = "animate_pictures"
 
-    fun animate(context: Context): Boolean = AppSettings.read(context).optBoolean(ANIMATE, false)
+    fun animate(context: Context): Boolean = AppSettings.read(context).optBoolean(ANIMATE, true)
 
     /**
      * The bytes at [source] (an HTTP(S) URL or a workspace file), at most [maxBytes]. Redirects are followed
@@ -102,10 +102,9 @@ object Images {
     private val sources: MutableMap<Drawable, Source> = Collections.synchronizedMap(WeakHashMap())
 
     /**
-     * [data] as a drawable no larger than [maxDim] on a side. Animated GIF/WebP animates only when the
-     * user turned [ANIMATE] on (Android 9+), so the default is the still first frame: animating crashed
-     * natively on the F-02K standby screen even with software frames and guards (58fef0d). The decode
-     * goes through a file, never a ByteBuffer — on Android 9–10 the buffer source takes a JNI path that
+     * [data] as a drawable no larger than [maxDim] on a side. Animated GIF/WebP animates on Android 9+
+     * unless the user turned [ANIMATE] off, in which case (and below Android 9) the still first frame
+     * shows. The decode goes through a file, never a ByteBuffer — on Android 9–10 the buffer source takes a JNI path that
      * crashes on some devices, while a file source is read natively. Call [release] when the drawable
      * is discarded for good, so its temp file goes with it.
      */

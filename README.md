@@ -60,7 +60,7 @@ To let Muse open screens while you use another app, choose **Device → Diagnost
 What this fork adds on top of upstream:
 
 - **Standby avatar, per status** — Muse registers a picture on the device (`standby.avatar.set`, one per status such as `idle`/`working`), shown right of the clock on the standby screen; `standby.status.set` switches between them with no download (unregistered statuses fall back to `idle`). The avatar is hidden while Muse is not connected, so its absence shows the disconnection at a glance. Remove it in Settings.
-- **Animate pictures** — **Settings → Animate pictures** (Android 9+; off by default, and below Android 9 pictures show as stills) animates GIF/WebP avatars and card pictures.
+- **Animate pictures** — **Settings → Animate pictures** (Android 9+; on by default, and below Android 9 pictures show as stills) animates GIF/WebP avatars and card pictures.
 - **Standby info text** — Muse keeps short text on the standby screen (`standby.info.set`, e.g. its next scheduled tasks, one per line; at most 500 characters, hidden on a locked device). Remove it in Settings.
 - **Chat destinations** — Muse registers a side chat (`chat.destination.add`); the chat page and voice calls then go there, switched in the fixed bar under the chat page. The destination list's **Add a side chat…** entry explains on the device that Muse does the registering, since there is no side-chat list to pick from there.
 - **Card queue** — cards queue behind the one on screen (at most 10 waiting) instead of replacing it; the next appears when the current card is closed, acknowledged by a button press, or out of time, and the standby screen shows how many still wait.
@@ -71,9 +71,9 @@ What this fork adds on top of upstream:
 
 ### First-time setup
 
-After installing and pairing, ask Muse to register the standby avatar (and per-status pictures) and any side-chat destinations, turn on **Animate pictures** if you want animated GIFs, and set the card sound and silent hours to taste. The same guidance is in Settings.
+After installing and pairing, ask Muse to register the standby avatar (and per-status pictures) and any side-chat destinations, leave **Animate pictures** on for animated GIFs (or turn it off for stills), and set the card sound and silent hours to taste. The same guidance is in Settings.
 
-日本語：このforkが上流に追加したのは、ステータス別待機画面アバター（`standby.avatar.set`／`standby.status.set`、未接続時は非表示）、画像アニメーション表示（Android 9以降、既定OFF）、待機画面の情報テキスト（`standby.info.set`、次の予定タスクなど）、サイドチャット宛先の登録と切り替え（追加方法の案内付き）、カードキュー（最大10件）、カード通知音とサイレント時間、メディア再生終了で待機画面へ戻る動作、設定画面のAPIプローブ（GETのみ）、そしてCIビルドの固定署名（fork版同士は上書きインストール可、上流版からの初回移行は再インストールと再ペアリングが必要）です。初期設定は、ペアリング後に Muse へ「待機画面アバターを登録して」「サイドチャットを宛先に登録して」と頼むのが基本です。
+日本語：このforkが上流に追加したのは、ステータス別待機画面アバター（`standby.avatar.set`／`standby.status.set`、未接続時は非表示）、画像アニメーション表示（Android 9以降、既定ON）、待機画面の情報テキスト（`standby.info.set`、次の予定タスクなど）、サイドチャット宛先の登録と切り替え（追加方法の案内付き）、カードキュー（最大10件）、カード通知音とサイレント時間、メディア再生終了で待機画面へ戻る動作、設定画面のAPIプローブ（GETのみ）、そしてCIビルドの固定署名（fork版同士は上書きインストール可、上流版からの初回移行は再インストールと再ペアリングが必要）です。初期設定は、ペアリング後に Muse へ「待機画面アバターを登録して」「サイドチャットを宛先に登録して」と頼むのが基本です。
 
 ## Build on it
 
