@@ -308,6 +308,8 @@
     <string name="chat_destination">Destination: %1$s</string>
     <string name="chat_destination_main">Main chat</string>
     <string name="chat_destination_title">Chat destination</string>
+    <string name="chat_destination_add">Add a side chat…</string>
+    <string name="chat_destination_add_help">Side chats are added by Muse. Ask in chat, for example: “Add the ○○ side chat to this gadget.” Muse registers it here, and then you can switch to it in this list.</string>
     <string name="chat_messages">Chat messages</string>
     <string name="chat_hint">Message for Muse</string>
     <!-- Also in the share window. short: button label -->

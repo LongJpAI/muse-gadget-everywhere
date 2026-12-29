@@ -546,8 +546,16 @@ class ChatPage(private val activity: Activity) {
     private fun pickDestination() {
         if (model.busy) return
         val destinations = ChatDestinations.list(activity)
-        val names = (listOf(activity.getString(R.string.chat_destination_main)) + destinations.map { it.name }).toTypedArray()
+        // The last entry is not a destination: side chats are registered by Muse, so it explains how to ask.
+        val names = (listOf(activity.getString(R.string.chat_destination_main)) + destinations.map { it.name } +
+            activity.getString(R.string.chat_destination_add)).toTypedArray()
         android.app.AlertDialog.Builder(activity).setTitle(R.string.chat_destination_title).setItems(names) { _, which ->
+            if (which == names.lastIndex) {
+                android.app.AlertDialog.Builder(activity).setTitle(R.string.chat_destination_add)
+                    .setMessage(R.string.chat_destination_add_help)
+                    .setPositiveButton(android.R.string.ok, null).show()
+                return@setItems
+            }
             val chosen = if (which == 0) null else destinations[which - 1].sessionId
             if (chosen != ChatDestinations.currentId(activity)) {
                 ChatDestinations.select(activity, chosen)

@@ -216,6 +216,8 @@
     <string name="chat_destination">宛先：%1$s</string>
     <string name="chat_destination_main">メインチャット</string>
     <string name="chat_destination_title">チャットの宛先</string>
+    <string name="chat_destination_add">サイドチャットを追加…</string>
+    <string name="chat_destination_add_help">サイドチャットの追加はMuseが行います。チャットで例えば「gadgetに○○サイドチャットを追加して」と頼んでください。Museがここに登録すると、この一覧で切り替えられるようになります。</string>
     <string name="chat_messages">チャットのメッセージ</string>
     <string name="chat_hint">Muse へのメッセージ</string>
     <string name="chat_send">送信</string>

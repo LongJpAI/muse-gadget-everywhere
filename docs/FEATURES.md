@@ -84,6 +84,8 @@ Cast commands are serialized. Play/pause/stop and volume require receiver state 
 
 Chromecast has no app microphone/camera in the tested configuration. A remote's Assistant microphone is not treated as an ordinary app microphone.
 
+The chat page and voice calls can go to a registered side chat instead of the main chat: Muse registers one with `chat.destination.add`, and the destination is switched in the bar under the chat page (or with `chat.destination.select`). The destination list's **Add a side chat…** entry explains this on the device, since there is no side-chat list to pick from there.
+
 ## Voice and video calls
 
 Open **Chat → Call Muse** and choose **Call** or **Video call**. The device has to be paired, and Home has to say **Connected to your Muse**. Both kinds need a microphone. A TV without one needs a USB or wired headset; Bluetooth headsets aren't supported yet.

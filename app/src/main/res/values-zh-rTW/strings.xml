@@ -216,6 +216,8 @@
     <string name="chat_destination">目的地：%1$s</string>
     <string name="chat_destination_main">主要對話</string>
     <string name="chat_destination_title">聊天目的地</string>
+    <string name="chat_destination_add">新增側邊聊天…</string>
+    <string name="chat_destination_add_help">側邊聊天由 Muse 新增。在聊天中例如這樣說：「把○○側邊聊天加到這個 gadget。」Muse 註冊後，就能在這個清單中切換。</string>
     <string name="chat_messages">聊天訊息</string>
     <string name="chat_hint">給 Muse 的訊息</string>
     <string name="chat_send">傳送</string>
