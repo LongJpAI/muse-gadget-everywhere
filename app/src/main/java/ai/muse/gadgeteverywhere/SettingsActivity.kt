@@ -141,6 +141,17 @@ class SettingsActivity : Activity() {
         }
         avatarClear.setOnClickListener { StandbyAvatar.clear(this@SettingsActivity, "*"); showAvatar() }
         group.addView(avatarLine); group.addView(avatarClear); showAvatar()
+        // The standby info text is kept the same way: clearing it applies at once.
+        val infoLine = Ui.bodyText(this, 15f).apply { tag = "standby_info_status"; setPadding(0, 18, 0, 0) }
+        val infoClear = Ui.secondaryButton(this, getString(R.string.standby_info_clear)).apply { tag = "standby_info_clear" }
+        fun showInfo() {
+            val text = StandbyInfo.text(this@SettingsActivity)
+            infoLine.text = if (text.isEmpty()) getString(R.string.standby_info_none)
+                else getString(R.string.standby_info_status, text)
+            infoClear.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
+        }
+        infoClear.setOnClickListener { StandbyInfo.set(this@SettingsActivity, ""); showInfo() }
+        group.addView(infoLine); group.addView(infoClear); showInfo()
         group.addView(Ui.bodyText(this, 14f).apply {
             tag = "fork_setup_help"; text = getString(R.string.fork_setup_help); setPadding(0, 18, 0, 0)
         })

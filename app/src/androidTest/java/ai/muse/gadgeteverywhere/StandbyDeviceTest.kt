@@ -76,6 +76,22 @@ class StandbyDeviceTest {
         } finally { Hardware.lockedOverride = null }
     }
 
+    @Test fun infoTextStaysUntilClearedAndALockedDeviceHidesIt() {
+        val before = StandbyInfo.text(context)
+        try {
+            onMain {
+                StandbyInfo.set(context, "12/30 04:00 TVer\n12/30 08:00 Health")
+                val view = StandbyView(context).apply { refresh() }
+                fun shown() = view.findViewWithTag<TextView>("standby_info").takeIf { it.visibility == View.VISIBLE }?.text?.toString()
+                assertEquals("12/30 04:00 TVer\n12/30 08:00 Health", shown())
+                Hardware.lockedOverride = true
+                try { view.refresh(); assertNull(shown()) } finally { Hardware.lockedOverride = null }
+                StandbyInfo.set(context, "")
+                view.refresh(); assertNull(shown())
+            }
+        } finally { onMain { StandbyInfo.set(context, before) } }
+    }
+
     @Test fun aLongCardAndEveryPlaceStayOnTheScreen() {
         card(JSONObject().put("title", "T ".repeat(150)).put("text", "word ".repeat(4000)).toString())
         onMain { Alarms.setAlarm(context, "07:30", emptyList(), "x".repeat(100)) }

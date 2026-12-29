@@ -541,6 +541,9 @@
     <string name="standby_avatar_registered">待機畫面頭像：%1$s（顯示中：%2$s）</string>
     <string name="standby_avatar_none">待機畫面頭像：無</string>
     <string name="standby_avatar_clear">移除待機畫面頭像</string>
+    <string name="standby_info_status">待機畫面資訊：\n%1$s</string>
+    <string name="standby_info_none">待機畫面資訊：無</string>
+    <string name="standby_info_clear">移除待機畫面資訊</string>
     <string name="fork_setup_help">fork版功能初次設定：\n・待機畫面頭像：請 Muse 註冊（standby.avatar.set）。GIF 還需開啟下方「動畫顯示圖片」。\n・聊天目的地：請 Muse 註冊側邊聊天，在聊天頁下方列切換。\n・卡片通知音效：在下方開啟；靜音時段可讓夜間不響。</string>
     <string name="animate_pictures">動畫顯示圖片（Android 9 以上）</string>
     <string name="card_sound_default">卡片通知音效</string>

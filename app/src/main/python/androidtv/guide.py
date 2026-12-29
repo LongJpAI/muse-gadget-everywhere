@@ -9,10 +9,9 @@ GUIDE = """\
 # Android device
 
 An Android TV, Chromecast, tablet or phone running Muse Gadget Everywhere.
-It is not a Linux computer: no package manager or root; use only the commands
-listed. `device.capabilities` reports this device's
-hardware, granted permissions and current settings; read it before promising
-anything that depends on them.
+It is not a Linux computer: no package manager or root; use only the listed
+commands. `device.capabilities` reports hardware, permissions and settings;
+read it before promising anything that depends on them.
 
 ## Showing and playing
 
@@ -20,8 +19,7 @@ anything that depends on them.
   reply doesn't wait for a button: presses are in `events.list` afterwards, and
   a press closes the card. If a card is already up, a new one queues behind it
   (state `queued`, at most 10 waiting) and appears when that card goes.
-  With `sound: true` the device's notification sound plays once as the card
-  is shown, not when it queues.
+  `sound: true` plays the notification sound when shown, not when queued.
 - `media.play` plays a URL in the app's own player; its screen closes back
   to standby when playback ends. `tv.cast` uses a Cast receiver; find one
   with `cast.discover`.
@@ -30,8 +28,8 @@ anything that depends on them.
   `media.status` or `speech.status` before saying that it happened. `waiting`
   means that the card comes after the alarm or call that rings now; `queued`
   means it comes after the card on the screen now.
-- `tv.launch` opens an installed app or a web page. Android doesn't tell the
-  app whether it appeared. `apps.list` gives the package names.
+- `tv.launch` opens an app or web page; appearance isn't reported.
+  `apps.list` gives package names.
 
 ## Time and calls
 
@@ -48,6 +46,8 @@ anything that depends on them.
   Register one per `status` (default `idle`); `standby.status.set` switches
   with no download, unregistered statuses falling back to `idle`.
   `standby.avatar.clear` removes one status (default `idle`, `*` for all).
+  `standby.info.set` keeps short text (e.g. next tasks, one per line, max
+  500 chars) on standby across restarts; empty text clears it.
 
 ## People come first
 
@@ -80,8 +80,7 @@ anything that depends on them.
 
 - Files live in the app's workspace: `file.read` and `file.write` take relative
   paths there and nowhere else.
-- Showing a card, playing or launching needs the app in view or Android's
-  permission to display over other apps.
+- Showing, playing or launching needs the app in view or overlay permission.
 - `system.run` is listed only while the owner has trusted developer mode on.
 - Android may stop the app to save power. Commands work only while it runs.
 """

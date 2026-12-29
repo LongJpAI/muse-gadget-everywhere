@@ -392,6 +392,8 @@ class DeviceBridge(context: Context) {
         "standby.avatar.clear" -> StandbyAvatar.clear(app, if (params.isNull("status")) null else params.getString("status"))
         "standby.status.set" -> StandbyAvatar.setStatus(app, params.getString("status"))
         "standby.status.get" -> StandbyAvatar.described(app)
+        "standby.info.set" -> StandbyInfo.set(app, params.getString("text"))
+        "standby.info.get" -> StandbyInfo.described(app)
         "media.play" -> {
             quiet()
             require(canPresent()) { "Open the app or grant overlay access to show the player" }

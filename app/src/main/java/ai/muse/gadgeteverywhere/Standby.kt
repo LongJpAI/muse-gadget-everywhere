@@ -69,6 +69,8 @@ class StandbyView(context: Context) : FrameLayout(context) {
     private val microphone = line("standby_microphone", 16f, R.color.accent, 1)
     /** Where chat and calls go, when it is not the main chat: a wrong destination must be visible. */
     private val destination = line("standby_destination", 16f, R.color.accent, 1)
+    /** Text Muse keeps here (standby.info.set), e.g. its next scheduled tasks, one per line. */
+    private val info = line("standby_info", 16f, R.color.ink_dim, 4)
     private val picture = ImageView(context).apply {
         tag = "standby_picture"; adjustViewBounds = true; visibility = View.GONE
         layoutParams = LinearLayout.LayoutParams(context.dp(120), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -99,7 +101,7 @@ class StandbyView(context: Context) : FrameLayout(context) {
         // The picture (Muse's avatar) sits to the right of the clock.
         val clockRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         clockRow.addView(clock); clockRow.addView(picture)
-        for (view in listOf(clockRow, date, alarm, microphone, destination, title, body, queue, connection)) column.addView(view)
+        for (view in listOf(clockRow, date, alarm, microphone, destination, info, title, body, queue, connection)) column.addView(view)
         title.setPadding(0, context.dp(20), 0, 0)
         addView(column, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
@@ -146,6 +148,7 @@ class StandbyView(context: Context) : FrameLayout(context) {
             else -> null
         })
         set(destination, if (locked) null else ChatDestinations.current(context)?.let { context.getString(R.string.standby_destination, it.name) })
+        set(info, if (locked) null else StandbyInfo.text(context))
         val card = if (locked) null else LastCard.current(context)
         set(title, card?.title); set(body, card?.text)
         val waiting = if (locked) 0 else DeviceBridge.current?.waitingCount() ?: 0

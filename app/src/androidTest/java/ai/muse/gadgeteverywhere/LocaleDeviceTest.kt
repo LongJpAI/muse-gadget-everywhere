@@ -59,8 +59,8 @@ class LocaleDeviceTest {
         val link = Regex("https?://\\S+")
         /** Views that are English by design, with all they hold: the report as it will be sent, the licences, the Python runtime's own answer. */
         val englishViews = setOf("report_preview", "licenses_list", "probe_python")
-        /** May be cut short: the standby screen does that with Muse's card and with the alarm's own name. */
-        val mayBeCut = setOf("standby_title", "standby_text", "standby_alarm")
+        /** May be cut short: the standby screen does that with Muse's card and info text and with the alarm's own name. */
+        val mayBeCut = setOf("standby_title", "standby_text", "standby_alarm", "standby_info")
 
         /**
          * Why [view] may show English, or null. Besides [englishViews]: Android's own words for the time, the date and the days,

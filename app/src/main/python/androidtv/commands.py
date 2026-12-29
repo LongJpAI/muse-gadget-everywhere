@@ -56,6 +56,11 @@ SPECS = {
                                {"status": field("string", "Status name, [a-z0-9_-]{1,32}, e.g. idle or working.")}),
     "standby.status.get": spec("Read the current standby status, which status's picture is showing, and the "
                                "registered statuses."),
+    "standby.info.set": spec("Keep short text on the standby screen, e.g. the next scheduled tasks, one per "
+                             "line. It is stored on the device, so it survives restarts; a locked device hides "
+                             "it, as it hides the latest card. Empty text clears it.",
+                             {"text": field("string", "Text to show, up to 500 characters; empty clears it.")}),
+    "standby.info.get": spec("Read the text kept on the standby screen by standby.info.set."),
     "media.play": spec("Play audio/video on this Android device without needing a Cast receiver. Returns a job and observed player state.",
                        {"url": URL}, {"title": TEXT, "mime": TEXT,
                                       "queue": field("array", "Additional media URL strings, max 50."),
