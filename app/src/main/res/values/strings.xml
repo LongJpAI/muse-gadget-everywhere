@@ -712,7 +712,7 @@
     <string name="standby_avatar_clear">Remove standby avatar</string>
     <string name="fork_setup_help">Fork features, first-time setup:\n• Standby avatar: ask Muse to register one (standby.avatar.set). For a GIF, also turn on “Animate pictures” below.\n• Chat destinations: ask Muse to register a side chat; switch it in the bar under the chat page.\n• Card sound: turn on below; silent hours keep it quiet at night.</string>
     <!-- A switch in Settings: cards play the notification sound unless a card asks for silence. -->
-    <string name="animate_pictures">Animate pictures (may crash some devices)</string>
+    <string name="animate_pictures">Animate pictures (Android 9+)</string>
     <string name="card_sound_default">Card notification sound</string>
     <string name="card_sound_silent">Silent hours for card sound</string>
     <string name="card_sound_silent_start">Silent from (HH:MM)</string>

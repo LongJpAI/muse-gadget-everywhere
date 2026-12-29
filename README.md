@@ -59,11 +59,11 @@ To let Muse open screens while you use another app, choose **Device → Diagnost
 
 This fork adds a standby avatar, chat destinations, a card queue and card sounds. After installing and pairing:
 
-1. **Standby avatar** — ask Muse to register one (`standby.avatar.set`, optionally per status; switch with `standby.status.set`). For an animated GIF, also turn on **Settings → Animate pictures** (off by default; some devices crash, so try it and turn it off again if yours does). Remove it in Settings.
+1. **Standby avatar** — ask Muse to register one (`standby.avatar.set`, optionally per status; switch with `standby.status.set`). For an animated GIF, also turn on **Settings → Animate pictures** (Android 9+; off by default, and below Android 9 pictures show as stills). Remove it in Settings.
 2. **Chat destinations** — ask Muse to register a side chat (`chat.destination.add`); switch destinations in the bar under the chat page.
 3. **Card sound** — **Settings → Card notification sound**, with optional silent hours (for example 23:00–07:00).
 
-日本語：fork版の初期設定は、ペアリング後に Muse へ「待機画面アバターを登録して」「サイドチャットを宛先に登録して」と頼むのが基本です。GIFアニメーションは設定の「画像をアニメーション表示」をONに（既定OFF、端末により落ちる場合あり）。カード通知音とサイレント時間も設定画面で切り替えます。アバターの削除も設定画面からできます。
+日本語：fork版の初期設定は、ペアリング後に Muse へ「待機画面アバターを登録して」「サイドチャットを宛先に登録して」と頼むのが基本です。GIFアニメーションは設定の「画像をアニメーション表示」をONに（Android 9以降、既定OFF。Android 9未満では静止画表示）。カード通知音とサイレント時間も設定画面で切り替えます。アバターの削除も設定画面からできます。
 
 ## Build on it
 
