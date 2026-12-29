@@ -101,7 +101,8 @@ class StandbyView(context: Context) : FrameLayout(context) {
         // The picture (Muse's avatar) sits to the right of the clock.
         val clockRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         clockRow.addView(clock); clockRow.addView(picture)
-        for (view in listOf(clockRow, date, alarm, microphone, destination, info, title, body, queue, connection)) column.addView(view)
+        // The latest card above; Muse's kept info (e.g. its next tasks) last, at the very bottom.
+        for (view in listOf(clockRow, date, alarm, microphone, destination, title, body, queue, connection, info)) column.addView(view)
         title.setPadding(0, context.dp(20), 0, 0)
         addView(column, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     }
