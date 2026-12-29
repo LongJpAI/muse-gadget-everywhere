@@ -719,7 +719,7 @@
     <!-- The API probe section in Settings, for developers checking whether a route exists. -->
     <string name="settings_api_probe">API probe (developer)</string>
     <string name="settings_api_probe_help">Ask Muse one GET and see the status and the start of the reply. Read-only; the result stays on this screen.</string>
-    <string name="api_probe_path">Path, e.g. /chat/list</string>
+    <string name="api_probe_path">Path, e.g. /chat/history?limit=1</string>
     <string name="api_probe_get">GET</string>
     <string name="api_probe_running">Asking…</string>
     <string name="api_probe_result">HTTP %1$d\n%2$s</string>

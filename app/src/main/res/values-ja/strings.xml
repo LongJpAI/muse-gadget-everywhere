@@ -548,7 +548,7 @@
     <string name="invalid_time">時刻は HH:MM（00:00～23:59）で入力してください。</string>
     <string name="settings_api_probe">APIプローブ（開発者向け）</string>
     <string name="settings_api_probe_help">MuseにGETを1回送り、ステータスと応答の先頭を表示します。読み取りのみで、結果はこの画面だけに表示されます。</string>
-    <string name="api_probe_path">パス（例：/chat/list）</string>
+    <string name="api_probe_path">パス（例：/chat/history?limit=1）</string>
     <string name="api_probe_get">GET</string>
     <string name="api_probe_running">問い合わせ中…</string>
     <string name="api_probe_result">HTTP %1$d\n%2$s</string>

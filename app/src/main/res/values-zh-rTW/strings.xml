@@ -548,7 +548,7 @@
     <string name="invalid_time">時間必須為 HH:MM（00:00–23:59）。</string>
     <string name="settings_api_probe">API 探測（開發者）</string>
     <string name="settings_api_probe_help">向 Muse 發送一次 GET，顯示狀態碼與回應開頭。僅供讀取，結果只顯示在這個畫面。</string>
-    <string name="api_probe_path">路徑（例：/chat/list）</string>
+    <string name="api_probe_path">路徑（例：/chat/history?limit=1）</string>
     <string name="api_probe_get">GET</string>
     <string name="api_probe_running">查詢中…</string>
     <string name="api_probe_result">HTTP %1$d\n%2$s</string>

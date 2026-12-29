@@ -202,7 +202,8 @@ class SettingsActivity : Activity() {
             }
         }
         group.addView(probePath)
-        for (preset in listOf("/chat/list", "/api/gadget/chat/list", "/chat/sessions", "/api/gadget/chats")) {
+        // Presets are routes the app itself already uses, so they answer; other paths are typed by hand.
+        for (preset in listOf("/chat/history?limit=1", "/api/gadget/chat/history?limit=1")) {
             group.addView(Ui.secondaryButton(this, preset).apply {
                 tag = "api_probe_preset"
                 setOnClickListener { probePath.setText(preset) }
