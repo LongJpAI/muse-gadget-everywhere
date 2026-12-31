@@ -8,7 +8,7 @@
 
 [**下載**](#下載與安裝) · [English](README.md) · [完整功能（英文）](docs/FEATURES.md) · [討論區](https://github.com/hypery11/muse-gadget-everywhere/discussions)
 
-![平板在七點響鈴、顯示有按鈕的提醒，並在 Muse 來電時響起](docs/img/hero-zh-TW.gif)
+![你的舊 Android 有新工作了：平板在七點響鈴，手機顯示提醒，Muse 來電時電視會響](docs/img/hero-zh-TW.gif)
 
 ## 它能做什麼
 
@@ -23,7 +23,7 @@
 
 能做到哪些，依裝置的硬體和你給的權限而定。[所有功能與限制（英文）→](docs/FEATURES.md)
 
-從 [0.6.0-beta.1](https://github.com/hypery11/muse-gadget-everywhere/releases) 起，應用程式介面有英文、繁體中文和日文，依裝置的語言顯示。想要其他語言？[歡迎翻譯應用程式（英文）](CONTRIBUTING.md#translate-the-app)。
+從 [0.6.0-beta.1](https://github.com/hypery11/muse-gadget-everywhere/releases) 起，應用程式介面會依裝置的語言顯示，有英文、繁體中文和日文。社群也在加入[更多語言](app/src/main/res)，隨新版本推出。還沒有你的語言嗎？[歡迎翻譯應用程式（英文）](CONTRIBUTING.md#translate-the-app)。
 
 | 書桌上 | 手上 | 客廳裡 |
 | :-: | :-: | :-: |
@@ -41,6 +41,8 @@
 4. **開口問它。** 出現 **Connected to your Muse** 後，跟 Muse 說：「在我的平板上顯示歡迎訊息。」
 
 想讓 Muse 在你用其他 App 時也能打開畫面，請到 **Device → Diagnostics & setup → Grant overlay** 允許。
+
+如果你的舊平板有了新工作，給一顆 ⭐，讓更多人找得到這個專案。
 
 <details>
 <summary>開始之前：Muse 帳號、更新與簽章</summary>
@@ -108,8 +110,6 @@ cd muse-gadget-everywhere
 ## 一起讓它更好
 
 用應用程式裡的**回報這台裝置**告訴大家你的使用結果（[方法](#大家試過的裝置)）、[翻譯應用程式](CONTRIBUTING.md#translate-the-app)或文件、改善安裝步驟，或在[討論區](https://github.com/hypery11/muse-gadget-everywhere/discussions)分享場景，英文或繁體中文都歡迎。想寫程式請看 [CONTRIBUTING](CONTRIBUTING.md)。
-
-如果你的舊平板有了新工作，給一顆 ⭐，讓更多人找得到這個專案。
 
 ## 授權
 

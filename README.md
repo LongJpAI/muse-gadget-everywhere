@@ -9,7 +9,7 @@
 
 [**Download**](#get-it) · [**繁體中文**](README.zh-TW.md) · [What it can do](docs/FEATURES.md) · [Ask a question](https://github.com/hypery11/muse-gadget-everywhere/discussions)
 
-![A tablet that rings at 7:00, shows a reminder with buttons, and rings when Muse calls](docs/img/hero.gif)
+![Your old Android has a new job: a tablet rings at 7:00, a phone shows a reminder, and a TV rings when Muse calls](docs/img/hero.gif)
 
 ## What it does
 
@@ -24,7 +24,7 @@
 
 What a device can do depends on its hardware and on the permissions you give. [All features, with their limits →](docs/FEATURES.md)
 
-From [0.6.0-beta.1](https://github.com/hypery11/muse-gadget-everywhere/releases) on, the app's screens are in English, 繁體中文 and 日本語, following the device's language. Want another language? [Translate the app](CONTRIBUTING.md#translate-the-app).
+From [0.6.0-beta.1](https://github.com/hypery11/muse-gadget-everywhere/releases) on, the app's screens follow the device's language: English, 繁體中文 and 日本語. The community is adding [more languages](app/src/main/res), which arrive with each new version. Is yours missing? [Translate the app](CONTRIBUTING.md#translate-the-app).
 
 | On the desk | In your hand | In the living room |
 | :-: | :-: | :-: |
@@ -42,6 +42,8 @@ From [0.6.0-beta.1](https://github.com/hypery11/muse-gadget-everywhere/releases)
 4. **Ask for something.** When the app says **Connected to your Muse**, tell Muse: “Show a welcome message on my tablet.”
 
 To let Muse open screens while you use another app, choose **Device → Diagnostics & setup → Grant overlay**.
+
+If your old tablet has a new job now, a ⭐ helps others find this project.
 
 <details>
 <summary>Before you start: Muse account, updates and signing</summary>
@@ -132,8 +134,6 @@ The 0.3 upgrade restricts file commands to an app workspace and makes the truste
 ## Help out
 
 Report your device with **Report this device** in the app ([how](#devices-people-have-tried)), [translate the app](CONTRIBUTING.md#translate-the-app) or a guide, improve a setup step, or share a scene in [Discussions](https://github.com/hypery11/muse-gadget-everywhere/discussions). To write code, start with [CONTRIBUTING](CONTRIBUTING.md) and the [roadmap](docs/ROADMAP.md).
-
-If your old tablet has a new job now, a ⭐ helps others find this project.
 
 ## License
 
